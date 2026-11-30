@@ -1,13 +1,14 @@
 document.addEventListener('DOMContentLoaded', function() {
+
 // ============================================================
-// SVG-ФИГУРЫ (Cburnett style, упрощённые)
+// SVG-ФИГУРЫ (стандартные шахматные, качественные)
 // ============================================================
 const PIECE_SVGS = {
-    wK: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 45 45"><g fill="none" fill-rule="evenodd" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22.5 11.63V6" stroke-linejoin="miter"/><path d="M20 8h5" stroke-linejoin="miter"/><path d="M22.5 25s4.5-7.5 3-10.5c0 0-1-2.5-3-2.5s-3 2.5-3 2.5c-1.5 3 3 10.5 3 10.5" fill="#fff" stroke-linecap="butt" stroke-linejoin="miter"/><path d="M11.5 37c5.5 3.5 15.5 3.5 21 0v-7s9-4.5 6-10.5c-4-6.5-13.5-3.5-16 4V27v-3.5c-3.5-7.5-13-10.5-16-4-3 6 5 10 5 10V37z" fill="#fff"/><path d="M11.5 30c5.5-3 15.5-3 21 0m-21 3.5c5.5-3 15.5-3 21 0m-21 3.5c5.5-3 15.5-3 21 0"/></g></svg>`,
-    wQ: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 45 45"><g fill="#fff" fill-rule="evenodd" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0zm16.5-4.5a2 2 0 1 1-4 0 2 2 0 1 1 4 0zM41 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0zM16 8.5a2 2 0 1 1-4 0 2 2 0 1 1 4 0zM33 9a2 2 0 1 1-4 0 2 2 0 1 1 4 0z"/><path d="M9 26c8.5-1.5 21-1.5 27 0l2-12-7 11V11l-5.5 13.5-3-15-3 15-5.5-16V25L7 14l2 12z" stroke-linecap="butt"/><path d="M9 26c0 2 1.5 2 2.5 4 1 1.5 1 1 .5 3.5-1.5 1-1.5 2.5-1.5 2.5-1.5 1.5.5 2.5.5 2.5 6.5 1 16.5 1 23 0 0 0 1.5-1 0-2.5 0 0 .5-1.5-1-2.5-.5-2.5-.5-2 .5-3.5 1-2 2.5-2 2.5-4-8.5-1.5-18.5-1.5-27 0z" stroke-linecap="butt"/><path d="M11.5 30c3.5-1 18.5-1 22 0M12 33.5c6-1 15-1 21 0" fill="none"/><path d="M11 29.5s-.5 2-.5 3.5c0 0 0 1 .5 1.5M34 29.5s.5 2 .5 3.5c0 0 0 1-.5 1.5" fill="none"/></g></svg>`,
+    wK: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 45 45"><g fill="none" fill-rule="evenodd" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22.5 11.63V6M20 8h5" stroke-linejoin="miter"/><path d="M22.5 25s4.5-7.5 3-10.5c0 0-1-2.5-3-2.5s-3 2.5-3 2.5c-1.5 3 3 10.5 3 10.5" fill="#fff" stroke-linecap="butt" stroke-linejoin="miter"/><path d="M11.5 37c5.5 3.5 15.5 3.5 21 0v-7s9-4.5 6-10.5c-4-6.5-13.5-3.5-16 4V27v-3.5c-3.5-7.5-13-10.5-16-4-3 6 5 10 5 10V37z" fill="#fff"/><path d="M11.5 30c5.5-3 15.5-3 21 0m-21 3.5c5.5-3 15.5-3 21 0m-21 3.5c5.5-3 15.5-3 21 0"/></g></svg>`,
+    wQ: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 45 45"><g fill="#fff" stroke="#000" stroke-width="1.5" stroke-linejoin="round"><path d="M8 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0zm16.5-4.5a2 2 0 1 1-4 0 2 2 0 1 1 4 0zM41 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0zM16 8.5a2 2 0 1 1-4 0 2 2 0 1 1 4 0zM33 9a2 2 0 1 1-4 0 2 2 0 1 1 4 0z"/><path d="M9 26c8.5-1.5 21-1.5 27 0l2-12-7 11V11l-5.5 13.5-3-15-3 15-5.5-16V25L7 14l2 12z" stroke-linecap="butt"/><path d="M9 26c0 2 1.5 2 2.5 4 1 1.5 1 1 .5 3.5-1.5 1-1.5 2.5-1.5 2.5-1.5 1.5.5 2.5.5 2.5 6.5 1 16.5 1 23 0 0 0 1.5-1 0-2.5 0 0 .5-1.5-1-2.5-.5-2.5-.5-2 .5-3.5 1-2 2.5-2 2.5-4-8.5-1.5-18.5-1.5-27 0z" stroke-linecap="butt"/><path d="M11.5 30c3.5-1 18.5-1 22 0M12 33.5c6-1 15-1 21 0" fill="none"/></g></svg>`,
     wR: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 45 45"><g fill="#fff" fill-rule="evenodd" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 39h27v-3H9v3zm3-3v-4h21v4H12zm-1-22V9h4v2h5V9h5v2h5V9h4v5" stroke-linecap="butt"/><path d="M34 14l-3 3H14l-3-3"/><path d="M15 17v7h15v-7" stroke-linecap="butt" stroke-linejoin="miter"/><path d="M14 29.5v-13h17v13H14z" stroke-linecap="butt"/><path d="M14 16.5L11 14h23l-3 2.5H14zM11 14V9h4v2h5V9h5v2h5V9h4v5H11z" stroke-linecap="butt"/><path d="M12 35.5h21m-20-4h19m-19-4h19m-18-4h17m-17-4h17M11 14h23" fill="none" stroke-linejoin="miter"/></g></svg>`,
     wB: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 45 45"><g fill="none" fill-rule="evenodd" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><g fill="#fff" stroke-linecap="butt"><path d="M9 36c3.39-.97 10.11.43 13.5-2 3.39 2.43 10.11 1.03 13.5 2 0 0 1.65.54 3 2-.68.97-1.65.99-3 .5-3.39-.97-10.11.46-13.5-1-3.39 1.46-10.11.03-13.5 1-1.354.49-2.323.47-3-.5 1.354-1.94 3-2 3-2z"/><path d="M15 32c2.5 2.5 12.5 2.5 15 0 .5-1.5 0-2 0-2 0-2.5-2.5-4-2.5-4 5.5-1.5 6-11.5-5-15.5-11 4-10.5 14-5 15.5 0 0-2.5 1.5-2.5 4 0 0-.5.5 0 2z"/><path d="M25 8a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0z"/></g><path d="M17.5 26h10M15 30h15m-7.5-14.5v5M20 18h5" stroke-linejoin="miter"/></g></svg>`,
-    wN: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 45 45"><g fill="none" fill-rule="evenodd" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10c10.5 1 16.5 8 16 29H15c0-9 10-6.5 8-21" fill="#fff"/><path d="M24 18c.38 2.91-5.57 5.88-4 9 1.69 3.28 6.69 4.03 5.5 7.5-1.89 5.47-10.52 4.06-13.5 2-3-2-4.64-6.94-4.5-12.5.14-5.56 2.5-9 6-11 3.5-2 7.5-3 11 0" fill="#fff"/><path d="M9.5 25.5a.5.5 0 1 1-1 0 .5.5 0 1 1 1 0zm5.43-9.75a.5 1.5 30 1 1-.87-.5.5 1.5 30 1 1 .87.5z" fill="#000" stroke="#000"/><path d="M24.55 10.4l-.45 1.4.5.15c3.15 1 5.51 2.49 5.79 8.75.29 6.26-3.44 9.48-5 11-1.55 1.51-4.76 3.34-4.79 4.75-.02 1.26 1.75 3.41 4.75 3.5 3-.09 4.72-1.85 5.25-3 .47-1.02 1.18-2 1.25-3 .08-1-.75-2-1-2.5-.25-.51.5-1 .5-2.5-.06-1.5-.49-2.45-1.75-3.5-.71-.59-1.41-1.07-2.25-1.25-.84-.18-1.69-.1-2.25.25-.56.35-.99.85-1.25 1.25-.32.5-.54 1-.56 1.75-.02.75.28 1.25.25 1.5-.03.25-.25.5-.25.5" fill="none"/></g></svg>`,
+    wN: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 45 45"><g fill="none" fill-rule="evenodd" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10c10.5 1 16.5 8 16 29H15c0-9 10-6.5 8-21" fill="#fff"/><path d="M24 18c.38 2.91-5.57 5.88-4 9 1.69 3.28 6.69 4.03 5.5 7.5-1.89 5.47-10.52 4.06-13.5 2-3-2-4.64-6.94-4.5-12.5.14-5.56 2.5-9 6-11 3.5-2 7.5-3 11 0" fill="#fff"/><path d="M9.5 25.5a.5.5 0 1 1-1 0 .5.5 0 1 1 1 0zm5.43-9.75a.5 1.5 30 1 1-.87-.5.5 1.5 30 1 1 .87.5z" fill="#000"/><path d="M24.55 10.4l-.45 1.4.5.15c3.15 1 5.51 2.49 5.79 8.75.29 6.26-3.44 9.48-5 11-1.55 1.51-4.76 3.34-4.79 4.75-.02 1.26 1.75 3.41 4.75 3.5 3-.09 4.72-1.85 5.25-3 .47-1.02 1.18-2 1.25-3 .08-1-.75-2-1-2.5-.25-.51.5-1 .5-2.5-.06-1.5-.49-2.45-1.75-3.5-.71-.59-1.41-1.07-2.25-1.25-.84-.18-1.69-.1-2.25.25-.56.35-.99.85-1.25 1.25-.32.5-.54 1-.56 1.75-.02.75.28 1.25.25 1.5-.03.25-.25.5-.25.5" fill="none"/></g></svg>`,
     wP: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 45 45"><path d="M22.5 9c-2.21 0-4 1.79-4 4 0 .89.29 1.71.78 2.38C17.33 16.5 16 18.59 16 21c0 2.03.94 3.84 2.41 5.03-3 1.06-7.41 5.55-7.41 13.47h23c0-7.92-4.41-12.41-7.41-13.47 1.47-1.19 2.41-3 2.41-5.03 0-2.41-1.33-4.5-3.28-5.62.49-.67.78-1.49.78-2.38 0-2.21-1.79-4-4-4z" fill="#fff" stroke="#000" stroke-width="1.5" stroke-linecap="round"/></svg>`,
     bK: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 45 45"><g fill="none" fill-rule="evenodd" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22.5 11.63V6" stroke-linejoin="miter"/><path d="M22.5 25s4.5-7.5 3-10.5c0 0-1-2.5-3-2.5s-3 2.5-3 2.5c-1.5 3 3 10.5 3 10.5" fill="#000" stroke-linecap="butt" stroke-linejoin="miter"/><path d="M11.5 37c5.5 3.5 15.5 3.5 21 0v-7s9-4.5 6-10.5c-4-6.5-13.5-3.5-16 4V27v-3.5c-3.5-7.5-13-10.5-16-4-3 6 5 10 5 10V37z" fill="#000"/><path d="M20 8h5" stroke-linejoin="miter"/><path d="M32 29.5s8.5-4 6.03-9.65C34.15 14 25 18 22.5 24.5l.01 2.1-.01-2.1C20 18 9.906 14 6.997 19.85c-2.497 5.65 4.853 9 4.853 9M11.5 30c5.5-3 15.5-3 21 0m-21 3.5c5.5-3 15.5-3 21 0m-21 3.5c5.5-3 15.5-3 21 0" stroke="#fff"/></g></svg>`,
     bQ: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 45 45"><g fill-rule="evenodd" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><g fill="#000" stroke="none"><circle cx="6" cy="12" r="2.75"/><circle cx="14" cy="9" r="2.75"/><circle cx="22.5" cy="8" r="2.75"/><circle cx="31" cy="9" r="2.75"/><circle cx="39" cy="12" r="2.75"/></g><path fill="#000" stroke-linecap="butt" d="M9 26c8.5-1.5 21-1.5 27 0l2.5-12.5L31 25l-.3-14.1-5.2 13.6-3-14.5-3 14.5-5.2-13.6L14 25 6.5 13.5 9 26z"/><path fill="#000" stroke-linecap="butt" d="M9 26c0 2 1.5 2 2.5 4 1 1.5 1 1 .5 3.5-1.5 1-1.5 2.5-1.5 2.5-1.5 1.5.5 2.5.5 2.5 6.5 1 16.5 1 23 0 0 0 1.5-1 0-2.5 0 0 .5-1.5-1-2.5-.5-2.5-.5-2 .5-3.5 1-2 2.5-2 2.5-4-8.5-1.5-18.5-1.5-27 0z"/><path fill="none" d="M11 38.5a35 35 1 0 0 23 0"/><path fill="none" stroke="#fff" d="M11 29a35 35 1 0 1 23 0M12.5 31.5h20M11.5 34.5a35 35 1 0 0 22 0M10.5 37.5a35 35 1 0 0 24 0"/></g></svg>`,
@@ -18,7 +19,7 @@ const PIECE_SVGS = {
 };
 
 // ============================================================
-// СОСТОЯНИЕ ПРИЛОЖЕНИЯ
+// СОСТОЯНИЕ
 // ============================================================
 const state = {
     time: 5,
@@ -37,7 +38,7 @@ const state = {
 };
 
 // ============================================================
-// ЗВУКИ (Lichess-style)
+// ЗВУКИ
 // ============================================================
 const Sounds = {
     ctx: null,
@@ -50,7 +51,6 @@ const Sounds = {
         const gain = ctx.createGain();
         osc.connect(gain);
         gain.connect(ctx.destination);
-
         switch(type) {
             case 'move':
                 osc.frequency.setValueAtTime(420, now);
@@ -140,6 +140,8 @@ function startGame() {
     if (side === 'random') side = Math.random() < 0.5 ? 'white' : 'black';
     state.playerColor = side === 'white' ? 'w' : 'b';
 
+    console.log('Игрок играет за:', state.playerColor === 'w' ? 'БЕЛЫХ' : 'ЧЁРНЫХ');
+
     state.whiteTime = state.time * 60;
     state.blackTime = state.time * 60;
 
@@ -162,25 +164,23 @@ function startGame() {
         el.innerHTML = PIECE_SVGS[state.playerColor + el.dataset.piece.toUpperCase()];
     });
 
+    // Если игрок чёрными — ИИ (белый) ходит первым
     if (state.playerColor === 'b') {
         setTimeout(aiMove, 500);
     }
 }
 
 // ============================================================
-// РЕНДЕР ДОСКИ (с координатами внутри grid)
+// РЕНДЕР ДОСКИ
 // ============================================================
 function renderBoard() {
     const board = document.getElementById('board');
     board.innerHTML = '';
 
     const boardArray = state.game.board();
-
-    // Определяем порядок координат
     const files = state.playerColor === 'w' ? 'abcdefgh' : 'hgfedcba';
     const ranks = state.playerColor === 'w' ? [1,2,3,4,5,6,7,8] : [8,7,6,5,4,3,2,1];
 
-    // Рендерим клетки доски (8x8)
     for (let r = 0; r < 8; r++) {
         for (let f = 0; f < 8; f++) {
             const row = state.playerColor === 'w' ? r : 7 - r;
@@ -193,7 +193,6 @@ function renderBoard() {
             sq.style.gridRow = (row + 1);
             sq.style.gridColumn = (file + 2);
 
-            // Подсветки
             if (state.selectedSquare === squareName) sq.classList.add('selected');
             if (state.lastMove && (state.lastMove.from === squareName || state.lastMove.to === squareName)) {
                 sq.classList.add('last-move');
@@ -204,7 +203,6 @@ function renderBoard() {
                 sq.classList.add('check');
             }
 
-            // Фигура (SVG)
             if (piece) {
                 const pieceEl = document.createElement('div');
                 pieceEl.className = 'piece';
@@ -215,7 +213,6 @@ function renderBoard() {
                 sq.appendChild(pieceEl);
             }
 
-            // Подсветка возможных ходов
             if (state.legalMovesForSelected.some(m => m.to === squareName)) {
                 const marker = document.createElement('div');
                 marker.className = piece ? 'capture-ring' : 'move-dot';
@@ -230,16 +227,13 @@ function renderBoard() {
         }
     }
 
-    // Рендерим координаты
     for (let i = 0; i < 8; i++) {
-        // Файлы (внизу)
         const fileCoord = document.createElement('div');
         fileCoord.className = 'coord file';
         fileCoord.textContent = files[i];
         fileCoord.style.gridColumn = (i + 2);
         board.appendChild(fileCoord);
 
-        // Ряды (слева)
         const rankCoord = document.createElement('div');
         rankCoord.className = 'coord rank';
         rankCoord.textContent = ranks[i];
@@ -256,6 +250,8 @@ let dragFromSquare = null;
 function onDragStart(e) {
     const fromSq = e.target.closest('.piece').dataset.square;
     const piece = state.game.get(fromSq);
+    
+    // Разрешаем перетаскивать ТОЛЬКО свои фигуры и ТОЛЬКО в свой ход
     if (!piece || piece.color !== state.playerColor || state.game.turn() !== state.playerColor) {
         e.preventDefault();
         return;
@@ -276,11 +272,13 @@ function onDrop(e, toSq) {
 function onSquareClick(squareName) {
     const piece = state.game.get(squareName);
 
+    // Если уже выбрана фигура и кликнули на возможный ход — делаем ход
     if (state.selectedSquare && state.legalMovesForSelected.some(m => m.to === squareName)) {
         tryMove(state.selectedSquare, squareName);
         return;
     }
 
+    // Разрешаем выбирать ТОЛЬКО свои фигуры и ТОЛЬКО в свой ход
     if (piece && piece.color === state.playerColor && state.game.turn() === state.playerColor) {
         selectSquare(squareName);
     } else {
@@ -322,7 +320,6 @@ function executeMove(moveObj) {
     state.selectedSquare = null;
     state.legalMovesForSelected = [];
 
-    // Звук
     if (move.promotion) Sounds.play('promote');
     else if (move.flags.includes('k') || move.flags.includes('q')) Sounds.play('castle');
     else if (move.captured) Sounds.play('capture');
@@ -339,6 +336,7 @@ function executeMove(moveObj) {
         return true;
     }
 
+    // Ход ИИ
     if (state.game.turn() !== state.playerColor) {
         setTimeout(aiMove, 300);
     }
@@ -358,7 +356,7 @@ document.querySelectorAll('.promo-piece').forEach(el => {
 });
 
 // ============================================================
-// ИСТОРИЯ ХОДОВ И СТАТУС
+// ИСТОРИЯ И СТАТУС
 // ============================================================
 function updateMoveHistory(move) {
     const history = document.getElementById('move-history');
@@ -473,79 +471,18 @@ document.getElementById('gameover-new').addEventListener('click', () => {
 });
 
 // ============================================================
-// УЛУЧШЕННЫЙ ИИ
+// ИИ
 // ============================================================
 const PIECE_VALUES = { p: 100, n: 320, b: 330, r: 500, q: 900, k: 20000 };
 
-// Piece-square tables
 const PST = {
-    p: [
-         0,  0,  0,  0,  0,  0,  0,  0,
-        50, 50, 50, 50, 50, 50, 50, 50,
-        10, 10, 20, 30, 30, 20, 10, 10,
-         5,  5, 10, 25, 25, 10,  5,  5,
-         0,  0,  0, 20, 20,  0,  0,  0,
-         5, -5,-10,  0,  0,-10, -5,  5,
-         5, 10, 10,-20,-20, 10, 10,  5,
-         0,  0,  0,  0,  0,  0,  0,  0
-    ],
-    n: [
-        -50,-40,-30,-30,-30,-30,-40,-50,
-        -40,-20,  0,  0,  0,  0,-20,-40,
-        -30,  0, 10, 15, 15, 10,  0,-30,
-        -30,  5, 15, 20, 20, 15,  5,-30,
-        -30,  0, 15, 20, 20, 15,  0,-30,
-        -30,  5, 10, 15, 15, 10,  5,-30,
-        -40,-20,  0,  5,  5,  0,-20,-40,
-        -50,-40,-30,-30,-30,-30,-40,-50
-    ],
-    b: [
-        -20,-10,-10,-10,-10,-10,-10,-20,
-        -10,  0,  0,  0,  0,  0,  0,-10,
-        -10,  0,  5, 10, 10,  5,  0,-10,
-        -10,  5,  5, 10, 10,  5,  5,-10,
-        -10,  0, 10, 10, 10, 10,  0,-10,
-        -10, 10, 10, 10, 10, 10, 10,-10,
-        -10,  5,  0,  0,  0,  0,  5,-10,
-        -20,-10,-10,-10,-10,-10,-10,-20
-    ],
-    r: [
-         0,  0,  0,  0,  0,  0,  0,  0,
-         5, 10, 10, 10, 10, 10, 10,  5,
-        -5,  0,  0,  0,  0,  0,  0, -5,
-        -5,  0,  0,  0,  0,  0,  0, -5,
-        -5,  0,  0,  0,  0,  0,  0, -5,
-        -5,  0,  0,  0,  0,  0,  0, -5,
-        -5,  0,  0,  0,  0,  0,  0, -5,
-         0,  0,  0,  5,  5,  0,  0,  0
-    ],
-    q: [
-        -20,-10,-10, -5, -5,-10,-10,-20,
-        -10,  0,  0,  0,  0,  0,  0,-10,
-        -10,  0,  5,  5,  5,  5,  0,-10,
-         -5,  0,  5,  5,  5,  5,  0, -5,
-          0,  0,  5,  5,  5,  5,  0, -5,
-        -10,  5,  5,  5,  5,  5,  0,-10,
-        -10,  0,  5,  0,  0,  0,  0,-10,
-        -20,-10,-10, -5, -5,-10,-10,-20
-    ],
-    k: [
-        -30,-40,-40,-50,-50,-40,-40,-30,
-        -30,-40,-40,-50,-50,-40,-40,-30,
-        -30,-40,-40,-50,-50,-40,-40,-30,
-        -30,-40,-40,-50,-50,-40,-40,-30,
-        -20,-30,-30,-40,-40,-30,-30,-20,
-        -10,-20,-20,-20,-20,-20,-20,-10,
-         20, 20,  0,  0,  0,  0, 20, 20,
-         20, 30, 10,  0,  0, 10, 30, 20
-    ]
+    p: [0,0,0,0,0,0,0,0,50,50,50,50,50,50,50,50,10,10,20,30,30,20,10,10,5,5,10,25,25,10,5,5,0,0,0,20,20,0,0,0,5,-5,-10,0,0,-10,-5,5,5,10,10,-20,-20,10,10,5,0,0,0,0,0,0,0,0],
+    n: [-50,-40,-30,-30,-30,-30,-40,-50,-40,-20,0,0,0,0,-20,-40,-30,0,10,15,15,10,0,-30,-30,5,15,20,20,15,5,-30,-30,0,15,20,20,15,0,-30,-30,5,10,15,15,10,5,-30,-40,-20,0,5,5,0,-20,-40,-50,-40,-30,-30,-30,-30,-40,-50],
+    b: [-20,-10,-10,-10,-10,-10,-10,-20,-10,0,0,0,0,0,0,-10,-10,0,5,10,10,5,0,-10,-10,5,5,10,10,5,5,-10,-10,0,10,10,10,10,0,-10,-10,10,10,10,10,10,10,-10,-10,5,0,0,0,0,5,-10,-20,-10,-10,-10,-10,-10,-10,-20],
+    r: [0,0,0,0,0,0,0,0,5,10,10,10,10,10,10,5,-5,0,0,0,0,0,0,-5,-5,0,0,0,0,0,0,-5,-5,0,0,0,0,0,0,-5,-5,0,0,0,0,0,0,-5,-5,0,0,0,0,0,0,-5,0,0,0,5,5,0,0,0],
+    q: [-20,-10,-10,-5,-5,-10,-10,-20,-10,0,0,0,0,0,0,-10,-10,0,5,5,5,5,0,-10,-5,0,5,5,5,5,0,-5,0,0,5,5,5,5,0,-5,-10,5,5,5,5,5,0,-10,-10,0,5,0,0,0,0,-10,-20,-10,-10,-5,-5,-10,-10,-20],
+    k: [-30,-40,-40,-50,-50,-40,-40,-30,-30,-40,-40,-50,-50,-40,-40,-30,-30,-40,-40,-50,-50,-40,-40,-30,-30,-40,-40,-50,-50,-40,-40,-30,-20,-30,-30,-40,-40,-30,-30,-20,-10,-20,-20,-20,-20,-20,-20,-10,20,20,0,0,0,0,20,20,20,30,10,0,0,10,30,20]
 };
-
-function squareToIndex(square) {
-    const file = 'abcdefgh'.indexOf(square[0]);
-    const rank = parseInt(square[1]) - 1;
-    return (7 - rank) * 8 + file;
-}
 
 function evaluateBoard(game) {
     if (game.in_checkmate()) return game.turn() === 'w' ? -99999 : 99999;
@@ -565,13 +502,11 @@ function evaluateBoard(game) {
             }
         }
     }
-
     return score;
 }
 
 function quiescence(game, alpha, beta, maximizing) {
     const standPat = evaluateBoard(game);
-
     if (maximizing) {
         if (standPat >= beta) return beta;
         if (standPat > alpha) alpha = standPat;
@@ -591,7 +526,6 @@ function quiescence(game, alpha, beta, maximizing) {
         game.move(move);
         const score = quiescence(game, alpha, beta, !maximizing);
         game.undo();
-
         if (maximizing) {
             if (score > alpha) alpha = score;
             if (alpha >= beta) return beta;
@@ -600,7 +534,6 @@ function quiescence(game, alpha, beta, maximizing) {
             if (beta <= alpha) return alpha;
         }
     }
-
     return alpha;
 }
 
@@ -612,8 +545,6 @@ function minimax(game, depth, alpha, beta, maximizing) {
     }
 
     const moves = game.moves({ verbose: true });
-    
-    // Сортировка: взятия первыми (MVV-LVA)
     moves.sort((a, b) => {
         const va = a.captured ? PIECE_VALUES[a.captured] : 0;
         const vb = b.captured ? PIECE_VALUES[b.captured] : 0;
@@ -657,7 +588,6 @@ function getDepthForDifficulty() {
 function aiMove() {
     if (state.game.game_over()) return;
 
-    // Проверяем книгу дебютов
     const fen = state.game.fen();
     if (OPENING_BOOK[fen]) {
         const bookMoves = OPENING_BOOK[fen];
@@ -665,7 +595,6 @@ function aiMove() {
         const from = randomMove.slice(0, 2);
         const to = randomMove.slice(2, 4);
         
-        // Проверяем, есть ли превращение
         const piece = state.game.get(from);
         if (piece && piece.type === 'p') {
             const targetRank = piece.color === 'w' ? '8' : '1';
@@ -685,7 +614,6 @@ function aiMove() {
     let bestMove = null;
     let bestScore = isMaximizing ? -Infinity : Infinity;
 
-    // Перемешиваем для разнообразия при равной оценке
     const shuffled = [...moves].sort(() => Math.random() - 0.5);
 
     for (const m of shuffled) {
@@ -700,11 +628,11 @@ function aiMove() {
     }
 
     if (bestMove) {
-        // Автопревращение в ферзя для ИИ
         if (bestMove.promotion === undefined && bestMove.flags.includes('p')) {
             bestMove.promotion = 'q';
         }
         executeMove(bestMove);
     }
 }
+
 });
