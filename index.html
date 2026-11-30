@@ -4,16 +4,18 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Умные шахматы</title>
+    <link rel="icon" type="image/x-icon" href="favicon.ico">
     <link rel="stylesheet" href="style.css">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
 </head>
 <body>
 
-<!-- ЭКРАН МЕНЮ (без изменений) -->
+<!-- ================= ЭКРАН МЕНЮ ================= -->
 <div id="menu-screen" class="screen active">
     <div class="menu-container">
         <h1 class="menu-title">♟ Умные шахматы</h1>
 
+        <!-- Время -->
         <div class="option-group">
             <h3 class="option-title">Время на партию</h3>
             <div class="cards-row">
@@ -35,6 +37,7 @@
             </div>
         </div>
 
+        <!-- Сложность -->
         <div class="option-group">
             <h3 class="option-title">Сложность</h3>
             <div class="cards-row">
@@ -56,6 +59,7 @@
             </div>
         </div>
 
+        <!-- Сторона -->
         <div class="option-group">
             <h3 class="option-title">Сторона</h3>
             <div class="cards-row">
@@ -74,6 +78,7 @@
             </div>
         </div>
 
+        <!-- Цвет доски -->
         <div class="option-group">
             <h3 class="option-title">Цвет доски</h3>
             <div class="cards-row">
@@ -100,7 +105,7 @@
     </div>
 </div>
 
-<!-- ЭКРАН ИГРЫ -->
+<!-- ================= ЭКРАН ИГРЫ ================= -->
 <div id="game-screen" class="screen">
     <div class="game-layout">
         <div class="side-panel">
@@ -114,14 +119,9 @@
         </div>
 
         <div class="board-wrapper">
-            <div id="board" class="board">
-                <!-- Координаты встроены в grid -->
-            </div>
+            <div id="board" class="board"></div>
         </div>
     </div>
-
-    <!-- Контейнер для анимации фигуры -->
-    <div id="animation-layer" class="animation-layer"></div>
 
     <!-- Модалка превращения пешки -->
     <div id="promotion-modal" class="modal hidden">
