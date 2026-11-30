@@ -33,7 +33,6 @@ const state = {
     timerInterval: null,
     lastMove: null,
     pendingPromotion: null,
-    isAnimating: false,
 };
 
 // ============================================================
@@ -256,7 +255,7 @@ let dragFromSquare = null;
 function onDragStart(e) {
     const fromSq = e.target.closest('.piece').dataset.square;
     const piece = state.game.get(fromSq);
-    if (!piece || piece.color !== state.playerColor || state.game.turn() !== state.playerColor || state.isAnimating) {
+    if (!piece || piece.color !== state.playerColor || state.game.turn() !== state.playerColor) {
         e.preventDefault();
         return;
     }
@@ -274,7 +273,6 @@ function onDrop(e, toSq) {
 }
 
 function onSquareClick(squareName) {
-    if (state.isAnimating) return;
     const piece = state.game.get(squareName);
 
     if (state.selectedSquare && state.legalMovesForSelected.some(m => m.to === squareName)) {
@@ -598,4 +596,113 @@ function quiescence(game, alpha, beta, maximizing) {
             if (alpha >= beta) return beta;
         } else {
             if (score < beta) beta = score;
-            if
+            if (beta <= alpha) return alpha;
+        }
+    }
+
+    return alpha;
+}
+
+function minimax(game, depth, alpha, beta, maximizing) {
+    if (depth === 0 || game.game_over()) {
+        if (game.in_checkmate()) return maximizing ? -99999 : 99999;
+        if (game.in_draw()) return 0;
+        return quiescence(game, alpha, beta, maximizing);
+    }
+
+    const moves = game.moves({ verbose: true });
+    
+    // Сортировка: взятия первыми (MVV-LVA)
+    moves.sort((a, b) => {
+        const va = a.captured ? PIECE_VALUES[a.captured] : 0;
+        const vb = b.captured ? PIECE_VALUES[b.captured] : 0;
+        return vb - va;
+    });
+
+    if (maximizing) {
+        let best = -Infinity;
+        for (const m of moves) {
+            game.move(m);
+            const score = minimax(game, depth - 1, alpha, beta, false);
+            game.undo();
+            best = Math.max(best, score);
+            alpha = Math.max(alpha, score);
+            if (beta <= alpha) break;
+        }
+        return best;
+    } else {
+        let best = Infinity;
+        for (const m of moves) {
+            game.move(m);
+            const score = minimax(game, depth - 1, alpha, beta, true);
+            game.undo();
+            best = Math.min(best, score);
+            beta = Math.min(beta, score);
+            if (beta <= alpha) break;
+        }
+        return best;
+    }
+}
+
+function getDepthForDifficulty() {
+    switch(state.difficulty) {
+        case 'easy': return 2;
+        case 'medium': return 3;
+        case 'hard': return 4;
+        default: return 3;
+    }
+}
+
+function aiMove() {
+    if (state.game.game_over()) return;
+
+    // Проверяем книгу дебютов
+    const fen = state.game.fen();
+    if (OPENING_BOOK[fen]) {
+        const bookMoves = OPENING_BOOK[fen];
+        const randomMove = bookMoves[Math.floor(Math.random() * bookMoves.length)];
+        const from = randomMove.slice(0, 2);
+        const to = randomMove.slice(2, 4);
+        
+        // Проверяем, есть ли превращение
+        const piece = state.game.get(from);
+        if (piece && piece.type === 'p') {
+            const targetRank = piece.color === 'w' ? '8' : '1';
+            if (to[1] === targetRank) {
+                executeMove({ from, to, promotion: 'q' });
+                return;
+            }
+        }
+        executeMove({ from, to });
+        return;
+    }
+
+    const depth = getDepthForDifficulty();
+    const moves = state.game.moves({ verbose: true });
+    const isMaximizing = state.game.turn() === 'w';
+
+    let bestMove = null;
+    let bestScore = isMaximizing ? -Infinity : Infinity;
+
+    // Перемешиваем для разнообразия при равной оценке
+    const shuffled = [...moves].sort(() => Math.random() - 0.5);
+
+    for (const m of shuffled) {
+        state.game.move(m);
+        const score = minimax(state.game, depth - 1, -Infinity, Infinity, !isMaximizing);
+        state.game.undo();
+
+        if (isMaximizing ? score > bestScore : score < bestScore) {
+            bestScore = score;
+            bestMove = m;
+        }
+    }
+
+    if (bestMove) {
+        // Автопревращение в ферзя для ИИ
+        if (bestMove.promotion === undefined && bestMove.flags.includes('p')) {
+            bestMove.promotion = 'q';
+        }
+        executeMove(bestMove);
+    }
+}
