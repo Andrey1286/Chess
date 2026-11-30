@@ -1,3 +1,4 @@
+document.addEventListener('DOMContentLoaded', function() {
 // ============================================================
 // SVG-ФИГУРЫ (Cburnett style, упрощённые)
 // ============================================================
@@ -706,3 +707,4 @@ function aiMove() {
         executeMove(bestMove);
     }
 }
+});
