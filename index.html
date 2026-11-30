@@ -6,11 +6,9 @@
     <title>Умные шахматы</title>
     <link rel="icon" type="image/x-icon" href="favicon.ico">
     <link rel="stylesheet" href="style.css">
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
 </head>
 <body>
 
-<!-- ЭКРАН МЕНЮ -->
 <div id="menu-screen" class="screen active">
     <div class="menu-container">
         <h1 class="menu-title">♟ Умные шахматы</h1>
@@ -21,17 +19,14 @@
                 <div class="card" data-group="time" data-value="3">
                     <div class="card-icon">⏱</div>
                     <div class="card-label">3 мин</div>
-                    <div class="card-sub">Блиц</div>
                 </div>
                 <div class="card selected" data-group="time" data-value="5">
                     <div class="card-icon">⏱</div>
                     <div class="card-label">5 мин</div>
-                    <div class="card-sub">Блиц</div>
                 </div>
                 <div class="card" data-group="time" data-value="10">
                     <div class="card-icon">⏱</div>
                     <div class="card-label">10 мин</div>
-                    <div class="card-sub">Быстрые</div>
                 </div>
             </div>
         </div>
@@ -42,17 +37,14 @@
                 <div class="card" data-group="difficulty" data-value="easy">
                     <div class="card-icon">🌱</div>
                     <div class="card-label">Лёгкая</div>
-                    <div class="card-sub">Для новичков</div>
                 </div>
                 <div class="card selected" data-group="difficulty" data-value="medium">
                     <div class="card-icon">⚔️</div>
                     <div class="card-label">Средняя</div>
-                    <div class="card-sub">Думает 1–2 сек</div>
                 </div>
                 <div class="card" data-group="difficulty" data-value="hard">
                     <div class="card-icon">🔥</div>
                     <div class="card-label">Высокая</div>
-                    <div class="card-sub">Думает 3–5 сек</div>
                 </div>
             </div>
         </div>
@@ -101,25 +93,22 @@
     </div>
 </div>
 
-<!-- ЭКРАН ИГРЫ -->
 <div id="game-screen" class="screen">
     <div class="game-layout">
         <div class="side-panel">
-            <button id="back-btn" class="icon-btn" title="В меню">←</button>
-            <div id="status" class="status">Ваш ход</div>
+            <button id="back-btn" class="icon-btn">← Меню</button>
+            <div id="status" class="status">Загрузка...</div>
             <div class="timers">
                 <div class="timer" id="timer-top">05:00</div>
                 <div class="timer" id="timer-bottom">05:00</div>
             </div>
             <div id="move-history" class="move-history"></div>
         </div>
-
         <div class="board-wrapper">
-            <div id="board" class="board"></div>
+            <div id="board" class="board theme-classic"></div>
         </div>
     </div>
 
-    <!-- Модалка превращения пешки -->
     <div id="promotion-modal" class="modal hidden">
         <div class="modal-content">
             <h3>Превращение пешки</h3>
@@ -132,16 +121,16 @@
         </div>
     </div>
 
-    <!-- Модалка конца игры -->
     <div id="gameover-modal" class="modal hidden">
         <div class="modal-content">
-            <h2 id="gameover-title">Партия окончена</h2>
+            <h2 id="gameover-title"></h2>
             <p id="gameover-reason"></p>
             <button id="gameover-new" class="start-btn">Новая партия</button>
         </div>
     </div>
 </div>
 
+<script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
