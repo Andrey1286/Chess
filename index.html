@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Умные шахматы</title>
+    <link rel="stylesheet" href="style.css">
+    <!-- chess.js — логика шахмат -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
+</head>
+<body>
+
+<!-- ================= ЭКРАН МЕНЮ ================= -->
+<div id="menu-screen" class="screen active">
+    <div class="menu-container">
+        <h1 class="menu-title">♟ Умные шахматы</h1>
+
+        <!-- Время -->
+        <div class="option-group">
+            <h3 class="option-title">Время на партию</h3>
+            <div class="cards-row">
+                <div class="card" data-group="time" data-value="3">
+                    <div class="card-icon">⏱</div>
+                    <div class="card-label">3 мин</div>
+                    <div class="card-sub">Блиц</div>
+                </div>
+                <div class="card selected" data-group="time" data-value="5">
+                    <div class="card-icon">⏱</div>
+                    <div class="card-label">5 мин</div>
+                    <div class="card-sub">Блиц</div>
+                </div>
+                <div class="card" data-group="time" data-value="10">
+                    <div class="card-icon">⏱</div>
+                    <div class="card-label">10 мин</div>
+                    <div class="card-sub">Быстрые</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Сложность -->
+        <div class="option-group">
+            <h3 class="option-title">Сложность</h3>
+            <div class="cards-row">
+                <div class="card" data-group="difficulty" data-value="easy">
+                    <div class="card-icon">🌱</div>
+                    <div class="card-label">Лёгкая</div>
+                    <div class="card-sub">Для новичков</div>
+                </div>
+                <div class="card selected" data-group="difficulty" data-value="medium">
+                    <div class="card-icon">⚔️</div>
+                    <div class="card-label">Средняя</div>
+                    <div class="card-sub">Думает 1–2 сек</div>
+                </div>
+                <div class="card" data-group="difficulty" data-value="hard">
+                    <div class="card-icon">🔥</div>
+                    <div class="card-label">Высокая</div>
+                    <div class="card-sub">Думает 3–5 сек</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Сторона -->
+        <div class="option-group">
+            <h3 class="option-title">Сторона</h3>
+            <div class="cards-row">
+                <div class="card selected" data-group="side" data-value="white">
+                    <div class="card-icon">♔</div>
+                    <div class="card-label">Белые</div>
+                </div>
+                <div class="card" data-group="side" data-value="black">
+                    <div class="card-icon">♚</div>
+                    <div class="card-label">Чёрные</div>
+                </div>
+                <div class="card" data-group="side" data-value="random">
+                    <div class="card-icon">🎲</div>
+                    <div class="card-label">Случайно</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Цвет доски -->
+        <div class="option-group">
+            <h3 class="option-title">Цвет доски</h3>
+            <div class="cards-row">
+                <div class="card selected" data-group="theme" data-value="classic">
+                    <div class="card-preview theme-classic"></div>
+                    <div class="card-label">Классика</div>
+                </div>
+                <div class="card" data-group="theme" data-value="green">
+                    <div class="card-preview theme-green"></div>
+                    <div class="card-label">Зелёный</div>
+                </div>
+                <div class="card" data-group="theme" data-value="blue">
+                    <div class="card-preview theme-blue"></div>
+                    <div class="card-label">Синий</div>
+                </div>
+                <div class="card" data-group="theme" data-value="wood">
+                    <div class="card-preview theme-wood"></div>
+                    <div class="card-label">Дерево</div>
+                </div>
+            </div>
+        </div>
+
+        <button id="start-btn" class="start-btn">Начать игру</button>
+    </div>
+</div>
+
+<!-- ================= ЭКРАН ИГРЫ ================= -->
+<div id="game-screen" class="screen">
+    <div class="game-layout">
+        <div class="side-panel">
+            <button id="back-btn" class="icon-btn" title="В меню">←</button>
+            <div id="status" class="status">Ваш ход</div>
+            <div class="timers">
+                <div class="timer" id="timer-top">05:00</div>
+                <div class="timer" id="timer-bottom">05:00</div>
+            </div>
+            <div id="move-history" class="move-history"></div>
+        </div>
+
+        <div class="board-wrapper">
+            <div id="board" class="board"></div>
+            <div id="files-bottom" class="files-row"></div>
+            <div id="ranks-left" class="ranks-col"></div>
+        </div>
+    </div>
+
+    <!-- Модалка превращения пешки -->
+    <div id="promotion-modal" class="modal hidden">
+        <div class="modal-content">
+            <h3>Превращение пешки</h3>
+            <div class="promotion-choices">
+                <div class="promo-piece" data-piece="q">♛</div>
+                <div class="promo-piece" data-piece="r">♜</div>
+                <div class="promo-piece" data-piece="b">♝</div>
+                <div class="promo-piece" data-piece="n">♞</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Модалка конца игры -->
+    <div id="gameover-modal" class="modal hidden">
+        <div class="modal-content">
+            <h2 id="gameover-title">Партия окончена</h2>
+            <p id="gameover-reason"></p>
+            <button id="gameover-new" class="start-btn">Новая партия</button>
+        </div>
+    </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
