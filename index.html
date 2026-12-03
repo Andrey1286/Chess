@@ -1720,10 +1720,10 @@ chargeClock();
                 if (reviewMode || analysisMode) return;
                 
                 let depth;
-                if (selectedDifficulty === 'easy') depth = 2;
-                else if (selectedDifficulty === 'medium') depth = 3;
-                else if (selectedDifficulty === 'hard') depth = 4;
-                else depth = 5;
+                if (selectedDifficulty === 'easy') depth = 3;
+                else if (selectedDifficulty === 'medium') depth = 4;
+                else if (selectedDifficulty === 'hard') depth = 5;
+                else depth = 6;
                 
                 let bookMove = null;
                 if (moveHistory.length < 10) {
@@ -2158,10 +2158,14 @@ return score;
         }
 
         let nodesSearched = 0;
-        const MAX_NODES = 400000;
+        let MAX_NODES = 400000;
 
         function findBestMove(depth, aiColor) {
-            nodesSearched = 0;
+        if (selectedDifficulty === 'easy') MAX_NODES = 100000;
+        else if (selectedDifficulty === 'medium') MAX_NODES = 300000;
+        else if (selectedDifficulty === 'hard') MAX_NODES = 700000;
+        else MAX_NODES = 1200000;
+        nodesSearched = 0;
             const moves = generateMoves(aiColor);
             if (moves.length === 0) return null;
             
