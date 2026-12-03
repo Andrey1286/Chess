@@ -710,6 +710,8 @@ margin-bottom: 10px;
             selectedSquare = null;
             
             initAudio();
+            initStockfish();
+            if (stockfishAvailable && stockfishWorker) stockfishWorker.postMessage('ucinewgame');
             document.getElementById('menuSection').style.display = 'none';
             document.getElementById('gameSection').style.display = 'block';
             document.getElementById('boardContainer').className = `board-container theme-${selectedTheme}`;
@@ -1693,48 +1695,116 @@ chargeClock();
             pt.classList.toggle('low-time', playerTime<=30);
             at.classList.toggle('low-time', aiTime<=30);
         }
+        // === СТОКФИШ: подключение внешнего движка ===
+let stockfishWorker = null;
+let stockfishCallback = null;
+let stockfishAvailable = true;
+function generateFEN() {
+let fen = '';
+for (let r = 0; r < 8; r++) {
+let empty = 0;
+for (let c = 0; c < 8; c++) {
+const code = board[r][c];
+if (!code) { empty++; continue; }
+if (empty > 0) { fen += empty; empty = 0; }
+fen += code[0] === 'w' ? code[1].toUpperCase() : code[1];
+}
+if (empty > 0) fen += empty;
+if (r < 7) fen += '/';
+}
+fen += ' ' + (currentTurn === 'white' ? 'w' : 'b');
+let castling = '';
+if (castlingRights.white.kingSide) castling += 'K';
+if (castlingRights.white.queenSide) castling += 'Q';
+if (castlingRights.black.kingSide) castling += 'k';
+if (castlingRights.black.queenSide) castling += 'q';
+fen += ' ' + (castling || '-');
+fen += enPassantTarget ? ' ' + FILES[enPassantTarget.c] + RANKS[enPassantTarget.r] : ' -';
+fen += ' ' + halfMoveClock;
+fen += ' ' + (Math.floor(moveHistory.length / 2) + 1);
+return fen;
+}
+function initStockfish() {
+if (stockfishWorker) return;
+try {
+stockfishWorker = new Worker('stockfish.js');
+} catch (e) {
+stockfishAvailable = false;
+return;
+}
+stockfishWorker.onmessage = (e) => {
+const line = (typeof e.data === 'string') ? e.data : ((e.data && e.data.data) || '');
+if (line.indexOf('bestmove') === 0) {
+const parts = line.split(' ');
+const uci = parts[1];
+const cb = stockfishCallback;
+stockfishCallback = null;
+if (cb) cb(uci);
+}
+};
+stockfishWorker.onerror = () => {
+console.warn('Stockfish не загрузился, используем встроенный движок');
+stockfishAvailable = false;
+};
+stockfishWorker.postMessage('uci');
+stockfishWorker.postMessage('isready');
+}
+function uciToMove(uci) {
+if (!uci || uci === '(none)' || uci.length < 4) return null;
+const fc = FILES.indexOf(uci[0]);
+const fr = RANKS.indexOf(uci[1]);
+const tc = FILES.indexOf(uci[2]);
+const tr = RANKS.indexOf(uci[3]);
+if (fr < 0 || fc < 0 || tr < 0 || tc < 0) return null;
+return { fr, fc, tr, tc };
+}
 
-        function makeAIMove() {
-            if (!gameActive) return;
-            const aiColor = playerColor === 'white' ? 'black' : 'white';
-            if (currentTurn !== aiColor) {
-                console.warn('makeAIMove: not AI turn, ignored');
-                return;
-            }
-            if (reviewMode || analysisMode) return;
-            
-            document.getElementById('statusText').textContent = 'КОМПЬЮТЕР ДУМАЕТ...';
-            
-            let thinkTime;
-            if (selectedDifficulty === 'easy') thinkTime = 300;
-            else if (selectedDifficulty === 'medium') thinkTime = 500;
-            else if (selectedDifficulty === 'hard') thinkTime = 800;
-            else thinkTime = 1000;
-            
-            thinkingTimeout = setTimeout(() => {
-                if (!gameActive) return;
-                if (currentTurn !== aiColor) {
-                    console.warn('makeAIMove setTimeout: not AI turn anymore, ignored');
-                    return;
-                }
-                if (reviewMode || analysisMode) return;
-                
-                let depth;
-                if (selectedDifficulty === 'easy') depth = 3;
-                else if (selectedDifficulty === 'medium') depth = 4;
-                else if (selectedDifficulty === 'hard') depth = 5;
-                else depth = 6;
-                
-                let bookMove = null;
-                if (moveHistory.length < 10) {
-                    bookMove = getOpeningBookMove(aiColor);
-                }
-                
-                const best = (bookMove && bookMove.fr !== undefined) ? bookMove : findBestMove(depth, aiColor);
-                if (best) makeMove(best.fr, best.fc, best.tr, best.tc, true);
-                else checkGameEnd();
-            }, thinkTime);
-        }
+function makeAIMove() {
+if (!gameActive) return;
+const aiColor = playerColor === 'white' ? 'black' : 'white';
+if (currentTurn !== aiColor) {
+console.warn('makeAIMove: not AI turn, ignored');
+return;
+}
+if (reviewMode || analysisMode) return;
+document.getElementById('statusText').textContent = 'КОМПЬЮТЕР ДУМАЕТ...';
+initStockfish();
+if (!stockfishAvailable || !stockfishWorker) {
+const best = findBestMove(4, aiColor);
+if (best) makeMove(best.fr, best.fc, best.tr, best.tc, true);
+else checkGameEnd();
+return;
+}
+let skill, goCmd;
+if (selectedDifficulty === 'easy') { skill = 0; goCmd = 'movetime 200'; }
+else if (selectedDifficulty === 'medium') { skill = 5; goCmd = 'movetime 400'; }
+else if (selectedDifficulty === 'hard') { skill = 12; goCmd = 'movetime 800'; }
+else { skill = 20; goCmd = 'movetime 1500'; }
+const fen = generateFEN();
+const fallbackTimer = setTimeout(() => {
+if (!stockfishCallback) return;
+stockfishCallback = null;
+console.warn('Stockfish не ответил, используем встроенный движок');
+const best = findBestMove(4, aiColor);
+if (best) makeMove(best.fr, best.fc, best.tr, best.tc, true);
+else checkGameEnd();
+}, 8000);
+stockfishCallback = (uci) => {
+clearTimeout(fallbackTimer);
+if (!gameActive || currentTurn !== aiColor) return;
+const mv = uciToMove(uci);
+if (mv && isValidMove(mv.fr, mv.fc, mv.tr, mv.tc)) {
+makeMove(mv.fr, mv.fc, mv.tr, mv.tc, true);
+} else {
+const best = findBestMove(4, aiColor);
+if (best) makeMove(best.fr, best.fc, best.tr, best.tc, true);
+else checkGameEnd();
+}
+};
+stockfishWorker.postMessage('setoption name Skill Level value ' + skill);
+stockfishWorker.postMessage('position fen ' + fen);
+stockfishWorker.postMessage('go ' + goCmd);
+}
 
         const OPENING_BOOK_DATA = [
             {name: 'Испанская',       moves: [[1,4,3,4],[1,6,3,5],[0,1,2,2],[0,6,2,5],[0,5,3,2]]},
