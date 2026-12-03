@@ -1698,6 +1698,7 @@ chargeClock();
         // === СТОКФИШ: подключение внешнего движка ===
 let stockfishWorker = null;
 let stockfishCallback = null;
+let stockfishLastEval = 0;
 let stockfishAvailable = true;
 function generateFEN() {
 let fen = '';
@@ -1734,12 +1735,20 @@ return;
 }
 stockfishWorker.onmessage = (e) => {
 const line = (typeof e.data === 'string') ? e.data : ((e.data && e.data.data) || '');
+if (line.indexOf('info') === 0 && line.indexOf('score') !== -1) {
+const cpMatch = line.match(/score cp (-?\d+)/);
+const mateMatch = line.match(/score mate (-?\d+)/);
+if (cpMatch) stockfishLastEval = parseInt(cpMatch[1], 10);
+else if (mateMatch) stockfishLastEval = parseInt(mateMatch[1], 10) > 0 ? 10000 : -10000;
+}
 if (line.indexOf('bestmove') === 0) {
 const parts = line.split(' ');
 const uci = parts[1];
 const cb = stockfishCallback;
+const lastEval = stockfishLastEval;
 stockfishCallback = null;
-if (cb) cb(uci);
+stockfishLastEval = 0;
+if (cb) cb(uci, lastEval);
 }
 };
 stockfishWorker.onerror = () => {
@@ -2634,12 +2643,12 @@ stockfishCallback = null;
 resolve({ eval: 0, move: null });
 }
 }, 10000);
-stockfishCallback = (uci) => {
+stockfishCallback = (uci, evalCp) => {
 clearTimeout(timeout);
 if (resolved) return;
 resolved = true;
 const mv = uciToMove(uci);
-resolve({ eval: 0, move: mv });
+resolve({ eval: evalCp || 0, move: mv });
 };
 stockfishWorker.postMessage('position fen ' + fen);
 stockfishWorker.postMessage('go depth ' + depth);
