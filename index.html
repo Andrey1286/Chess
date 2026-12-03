@@ -2697,7 +2697,8 @@ stockfishWorker.postMessage('position fen ' + fen);
 stockfishWorker.postMessage('go movetime 1200');
 });
 }
-            const modal = document.getElementById('analysisModal');
+function renderAnalysisModal() {
+const modal = document.getElementById('analysisModal');
             const content = document.getElementById('analysisContent');
             
             let whiteMaterial = 0, blackMaterial = 0;
