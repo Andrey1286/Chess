@@ -2024,61 +2024,117 @@ chargeClock();
         }
 
         function evaluateMaterialAndPST() {
-            let score = 0;
-            const endgame = isEndgame();
-            let whiteDev = 0, blackDev = 0;
-            let whiteUndev = 0, blackUndev = 0;
-            let whiteEarlyQueen = false, blackEarlyQueen = false;
-            let whiteCastled = false, blackCastled = false;
-
-            for (let r = 0; r < 8; r++) {
-                for (let c = 0; c < 8; c++) {
-                    const code = board[r][c];
-                    if (!code) continue;
-                    const type = code[1];
-                    const val = PIECE_VALS[type] || 0;
-                    const isW = code[0] === 'w';
-                    score += isW ? -val : val;
-                    let pst = 0;
-                    const row = isW ? 7 - r : r;
-                    if (type === 'p') pst = PST_P[row][c];
-                    else if (type === 'n') pst = PST_N[row][c];
-                    else if (type === 'b') pst = PST_B[row][c];
-                    else if (type === 'r') pst = PST_R[row][c];
-                    else if (type === 'q') pst = PST_Q[row][c];
-                    else if (type === 'k') pst = endgame ? PST_K_END[row][c] : PST_K_MID[row][c];
-                    score += isW ? -pst : pst;
-
-                    if (!endgame && (type === 'n' || type === 'b')) {
-                        const isStart = START_SQUARES[code] && START_SQUARES[code].some(([sr, sc]) => sr === r && sc === c);
-                        if (isStart) { if (isW) whiteUndev++; else blackUndev++; }
-                        else { if (isW) whiteDev++; else blackDev++; }
-                    }
-                    if (!endgame && type === 'q') {
-                        const isStart = (r === 7 && c === 3) || (r === 0 && c === 3);
-                        if (!isStart) {
-                            if (isW && whiteDev < 2) whiteEarlyQueen = true;
-                            if (!isW && blackDev < 2) blackEarlyQueen = true;
-                        }
-                    }
-                    if (!endgame && type === 'k') {
-                        if (isW && (c === 6 || c === 2) && r === 7) whiteCastled = true;
-                        if (!isW && (c === 6 || c === 2) && r === 0) blackCastled = true;
-                    }
-                }
-            }
-
-            if (!endgame) {
-                score += (blackUndev - whiteUndev) * 8;
-                score += (whiteDev - blackDev) * 5;
-                if (whiteEarlyQueen) score += 25;
-                if (blackEarlyQueen) score -= 25;
-                if (whiteCastled) score -= 20;
-                if (blackCastled) score += 20;
-            }
-
-            return score;
-        }
+let score = 0;
+const endgame = isEndgame();
+let whiteDev = 0, blackDev = 0;
+let whiteUndev = 0, blackUndev = 0;
+let whiteEarlyQueen = false, blackEarlyQueen = false;
+let whiteCastled = false, blackCastled = false;
+let whiteBishops = 0, blackBishops = 0;
+const wPawnFiles = new Array(8).fill(0);
+const bPawnFiles = new Array(8).fill(0);
+const wPawns = [], bPawns = [];
+const wRooks = [], bRooks = [];
+for (let r = 0; r < 8; r++) {
+for (let c = 0; c < 8; c++) {
+const code = board[r][c];
+if (!code) continue;
+const type = code[1];
+const val = PIECE_VALS[type] || 0;
+const isW = code[0] === 'w';
+score += isW ? -val : val;
+let pst = 0;
+const row = isW ? 7 - r : r;
+if (type === 'p') pst = PST_P[row][c];
+else if (type === 'n') pst = PST_N[row][c];
+else if (type === 'b') pst = PST_B[row][c];
+else if (type === 'r') pst = PST_R[row][c];
+else if (type === 'q') pst = PST_Q[row][c];
+else if (type === 'k') pst = endgame ? PST_K_END[row][c] : PST_K_MID[row][c];
+score += isW ? -pst : pst;
+if (type === 'b') { if (isW) whiteBishops++; else blackBishops++; }
+else if (type === 'p') { if (isW) { wPawnFiles[c]++; wPawns.push([r, c]); } else { bPawnFiles[c]++; bPawns.push([r, c]); } }
+else if (type === 'r') { if (isW) wRooks.push([r, c]); else bRooks.push([r, c]); }
+if (!endgame && (type === 'n' || type === 'b')) {
+const isStart = START_SQUARES[code] && START_SQUARES[code].some(([sr, sc]) => sr === r && sc === c);
+if (isStart) { if (isW) whiteUndev++; else blackUndev++; }
+else { if (isW) whiteDev++; else blackDev++; }
+}
+if (!endgame && type === 'q') {
+const isStart = (r === 7 && c === 3) || (r === 0 && c === 3);
+if (!isStart) {
+if (isW && whiteDev < 2) whiteEarlyQueen = true;
+if (!isW && blackDev < 2) blackEarlyQueen = true;
+}
+}
+if (!endgame && type === 'k') {
+if (isW && (c === 6 || c === 2) && r === 7) whiteCastled = true;
+if (!isW && (c === 6 || c === 2) && r === 0) blackCastled = true;
+}
+}
+}
+if (!endgame) {
+score += (blackUndev - whiteUndev) * 8;
+score += (whiteDev - blackDev) * 5;
+if (whiteEarlyQueen) score += 25;
+if (blackEarlyQueen) score -= 25;
+if (whiteCastled) score -= 20;
+if (blackCastled) score += 20;
+}
+// Слоновая пара — серьёзный козырь
+if (whiteBishops >= 2) score -= 40;
+if (blackBishops >= 2) score += 40;
+// Сдвоенные пешки — слабость
+for (let c = 0; c < 8; c++) {
+if (wPawnFiles[c] > 1) score += 20 * (wPawnFiles[c] - 1);
+if (bPawnFiles[c] > 1) score -= 20 * (bPawnFiles[c] - 1);
+}
+// Изолированные пешки — слабость
+for (let c = 0; c < 8; c++) {
+if (wPawnFiles[c] > 0) {
+const left = c > 0 ? wPawnFiles[c - 1] : 0;
+const right = c < 7 ? wPawnFiles[c + 1] : 0;
+if (left === 0 && right === 0) score += 25 * wPawnFiles[c];
+}
+if (bPawnFiles[c] > 0) {
+const left = c > 0 ? bPawnFiles[c - 1] : 0;
+const right = c < 7 ? bPawnFiles[c + 1] : 0;
+if (left === 0 && right === 0) score -= 25 * bPawnFiles[c];
+}
+}
+// Проходные пешки — сила, растущая по мере продвижения
+const bMinRow = new Array(8).fill(999);
+for (const [r, c] of bPawns) if (r < bMinRow[c]) bMinRow[c] = r;
+const wMaxRow = new Array(8).fill(-1);
+for (const [r, c] of wPawns) if (r > wMaxRow[c]) wMaxRow[c] = r;
+const passedBonus = [0, 5, 10, 20, 35, 55, 80, 110];
+for (const [r, c] of wPawns) {
+let blocked = false;
+for (let dc = -1; dc <= 1; dc++) {
+const cc = c + dc;
+if (cc < 0 || cc > 7) continue;
+if (bMinRow[cc] <= r) { blocked = true; break; }
+}
+if (!blocked) score -= passedBonus[7 - r];
+}
+for (const [r, c] of bPawns) {
+let blocked = false;
+for (let dc = -1; dc <= 1; dc++) {
+const cc = c + dc;
+if (cc < 0 || cc > 7) continue;
+if (wMaxRow[cc] >= r) { blocked = true; break; }
+}
+if (!blocked) score += passedBonus[r];
+}
+// Ладьи на открытых и полуоткрытых линиях
+for (const [r, c] of wRooks) {
+if (wPawnFiles[c] === 0) score -= (bPawnFiles[c] === 0) ? 30 : 15;
+}
+for (const [r, c] of bRooks) {
+if (bPawnFiles[c] === 0) score += (wPawnFiles[c] === 0) ? 30 : 15;
+}
+return score;
+}
 
         function isEndgame() {
             let queens = 0, minors = 0, majors = 0;
