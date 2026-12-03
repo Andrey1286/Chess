@@ -519,6 +519,7 @@
         let playerColor = 'white';
         let board = [], selectedSquare = null, currentTurn = 'white';
         let playerTime = 0, aiTime = 0, timerInterval = null;
+        let clockLastTick = null;
         let gameActive = false, gameResult = null;
         let enPassantTarget = null;
         let castlingRights = { white: { kingSide: true, queenSide: true }, black: { kingSide: true, queenSide: true } };
@@ -920,6 +921,7 @@
             currentTurn = targetPos.currentTurn;
             playerTime = targetPos.playerTime;
             aiTime = targetPos.aiTime;
+            clockLastTick = performance.now();
             halfMoveClock = targetPos.halfMoveClock;
             capturedPieces = { white: [...targetPos.capturedPieces.white], black: [...targetPos.capturedPieces.black] };
             
@@ -1458,6 +1460,7 @@
         }
 
         function makeMove(fr, fc, tr, tc, isAI) {
+            if (!chargeClock()) return;
             const code = board[fr][fc];
             if (!code) return;
             const target = board[tr][tc];
@@ -1597,6 +1600,7 @@
                 d.className = 'promo-opt';
                 d.textContent = PIECE_SYMBOLS[pCode];
                 d.onclick = () => {
+                if (!chargeClock()) { modal.classList.remove('active'); return; }
                     board[r][c] = pCode;
                     modal.classList.remove('active');
                     playSound('move');
@@ -1649,32 +1653,45 @@
             return n;
         }
 
-        // === ТАЙМЕР: время идёт у того, чей сейчас ход, но playerTime — всегда время ИГРОКА ===
-        function startTimer() {
-            if (timerInterval) clearInterval(timerInterval);
-            timerInterval = setInterval(() => {
-                if (!gameActive) return;
-                if (currentTurn === playerColor) {
-                    // Сейчас ход игрока — тикает его время
-                    playerTime--;
-                    if (playerTime <= 0) {
-                        endGame('time', playerColor === 'white' ? 'black' : 'white');
-                    }
-                } else {
-                    // Сейчас ход AI — тикает его время
-                    aiTime--;
-                    if (aiTime <= 0) {
-                        endGame('time', playerColor);
-                    }
-                }
-                updateTimers();
-            }, 1000);
-        }
+        // === ТАЙМЕР: списание по реальному времени, а не по тику интервала ===
+function chargeClock() {
+if (!gameActive || clockLastTick === null) return true;
+const now = performance.now();
+const elapsed = (now - clockLastTick) / 1000;
+clockLastTick = now;
+if (currentTurn === playerColor) {
+playerTime -= elapsed;
+if (playerTime <= 0) {
+playerTime = 0;
+updateTimers();
+endGame('time', playerColor === 'white' ? 'black' : 'white');
+return false;
+}
+} else {
+aiTime -= elapsed;
+if (aiTime <= 0) {
+aiTime = 0;
+updateTimers();
+endGame('time', playerColor);
+return false;
+}
+}
+updateTimers();
+return true;
+}
+function startTimer() {
+if (timerInterval) clearInterval(timerInterval);
+clockLastTick = performance.now();
+timerInterval = setInterval(() => {
+if (!gameActive) return;
+chargeClock();
+}, 200);
+}
 
         function stopTimer() { if(timerInterval) clearInterval(timerInterval); }
 
         function updateTimers() {
-            const fmt = s => `${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`;
+            const fmt = s => `${String(Math.floor(s/60)).padStart(2,'0')}:${String(Math.floor(s%60)).padStart(2,'0')}`;
             const pt = document.getElementById('playerTimer');
             const at = document.getElementById('aiTimer');
             pt.textContent = fmt(playerTime);
