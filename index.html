@@ -802,7 +802,7 @@ margin-bottom: 10px;
             hash += '|' + (enPassantTarget ? `${enPassantTarget.r},${enPassantTarget.c}` : 'none');
             hash += '|' + (castlingRights.white.kingSide ? 'K' : '') + (castlingRights.white.queenSide ? 'Q' : '') +
                     (castlingRights.black.kingSide ? 'k' : '') + (castlingRights.black.queenSide ? 'q' : '');
-            hash += '|' + currentTurn + '|' + halfMoveClock;
+            hash += '|' + currentTurn;
             return hash;
         }
 
