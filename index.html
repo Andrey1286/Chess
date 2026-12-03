@@ -51,8 +51,8 @@ body.theme-night {
 --text-main: #e9e9ec;
 --text-muted: #9c9da6;
 --border: #4a4b54;
---board-light: #93a0ad;
---board-dark: #3d4550;
+--board-light: #f0d9b5;
+--board-dark: #b58863;
 }
 :root { --accent: #7a5230; --accent-text: #ffffff; }
 body.theme-gray { --accent: #3f3f3f; --accent-text: #ffffff; }
@@ -213,14 +213,8 @@ width: 70px; height: 70px;
 display: flex; justify-content: center; align-items: center;
 position: relative;
 }
-.theme-classic .white { background-color: var(--accent); }
-.theme-classic .black { background-color: var(--board-dark); }
-.theme-blue .white { background-color: #dee3e6; }
-.theme-blue .black { background-color: #8ca2ad; }
-.theme-green .white { background-color: #eeeed2; }
-.theme-green .black { background-color: #769656; }
-.theme-purple .white { background-color: #EADDCD; }
-.theme-purple .black { background-color: #A87F5F; }
+.square.white { background-color: var(--board-light); }
+.square.black { background-color: var(--board-dark); }
 .square.drag-over { filter: brightness(1.1); }
 .selected { background-color: rgba(246,246,105,0.6) !important; }
 .valid-move::before {
@@ -295,20 +289,9 @@ transition: all 0.2s;
 }
 button.action-btn:hover:not(:disabled) { background: rgba(255,255,255,0.14); }
 button.action-btn:disabled { opacity: 0.35; cursor: not-allowed; }
-button.btn-resign { color: #ff8a8a; border-color: rgba(255,107,107,0.4); background: rgba(255,107,107,0.12); }
-button.btn-resign:hover:not(:disabled) { background: rgba(255,107,107,0.25); }
-button.btn-review { background: rgba(102,179,255,0.15); border-color: rgba(51,153,255,0.4); color: #8cc4ff; }
-button.btn-review:hover:not(:disabled) { background: rgba(51,153,255,0.3); color: white; }
-button.btn-undo { background: rgba(255,217,102,0.15); border-color: rgba(240,184,64,0.4); color: #ffd966; }
-button.btn-undo:hover:not(:disabled) { background: rgba(240,184,64,0.3); color: white; }
-button.btn-save { background: rgba(179,255,179,0.12); border-color: rgba(102,204,102,0.4); color: #a5f0a5; }
-button.btn-save:hover:not(:disabled) { background: rgba(102,204,102,0.3); color: white; }
-button.btn-analysis { background: rgba(217,179,255,0.12); border-color: rgba(153,102,204,0.4); color: #d9b3ff; }
-button.btn-analysis:hover:not(:disabled) { background: rgba(153,102,204,0.3); color: white; }
-button.btn-draw { background: rgba(255,230,204,0.12); border-color: rgba(255,153,51,0.4); color: #ffd9a3; }
-button.btn-draw:hover:not(:disabled) { background: rgba(255,153,51,0.3); color: white; }
-button.btn-flip { background: rgba(255,179,179,0.12); border-color: rgba(255,102,102,0.4); color: #ffb3b3; }
-button.btn-flip:hover:not(:disabled) { background: rgba(255,102,102,0.3); color: white; }
+.theme-btn.selected { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+.theme-switcher { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; margin-top: 8px; }
+.theme-switcher.menu { justify-content: flex-start; margin-top: 0; margin-bottom: 14px; }
 .message { text-align: center; margin-top: 10px; font-weight: 700; min-height: 18px; color: var(--accent); font-size: 0.95em; }
 .modal {
 display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
@@ -316,7 +299,7 @@ background: rgba(0,0,0,0.7); z-index: 1000; justify-content: center; align-items
 }
 .modal.active { display: flex; }
 .modal-content {
-background: #2a2a3e; padding: 24px; border-radius: 16px;
+background: var(--surface-alt); padding: 24px; border-radius: 16px;
 box-shadow: 0 10px 40px rgba(0,0,0,0.6); border: 1px solid var(--border);
 max-width: 700px; width: 90%; max-height: 80vh; overflow-y: auto;
 color: var(--text-main);
@@ -446,17 +429,16 @@ margin-bottom: 10px;
 }
 </style>
 </head>
-<body>
+<body class="theme-night">
     <div class="container">
         <div class="menu-section" id="menuSection">
             <h1>♔ Шахматы Pro ♚</h1>
             
             <div class="section-label">⏱ Время</div>
-            <div class="cards-container" id="timeCards">
-                <div class="card" data-time="3"><div class="card-title">3 мин</div><div class="card-description">Блиц</div></div>
-                <div class="card selected" data-time="5"><div class="card-title">5 мин</div><div class="card-description">Блиц</div></div>
-                <div class="card" data-time="10"><div class="card-title">10 мин</div><div class="card-description">Рапид</div></div>
-                <div class="card" data-time="15"><div class="card-title">15 мин</div><div class="card-description">Рапид</div></div>
+            <div class="theme-switcher menu" id="themeCards">
+            <button class="action-btn theme-btn" data-themebtn="light" onclick="applyTheme('light')">Светлая</button>
+            <button class="action-btn theme-btn" data-themebtn="gray" onclick="applyTheme('gray')">Серая</button>
+            <button class="action-btn theme-btn" data-themebtn="night" onclick="applyTheme('night')">Ночная</button>
             </div>
             
             <div class="section-label">🎯 Уровень</div>
@@ -523,8 +505,14 @@ margin-bottom: 10px;
                 <button class="action-btn btn-analysis" id="analysisBtn" onclick="showAnalysis()" style="display:none;">📊 Анализ</button>
                 <button class="action-btn btn-resign" id="resignBtn" onclick="resign()">Сдаться</button>
                 <button class="action-btn" onclick="backToMenu()">В меню</button>
-            </div>
-            <div class="message" id="message"></div>
+<button class="action-btn" onclick="restartGame()">Играть снова</button>
+</div>
+<div class="theme-switcher">
+<button class="action-btn theme-btn" data-themebtn="light" onclick="applyTheme('light')">Светлая</button>
+<button class="action-btn theme-btn" data-themebtn="gray" onclick="applyTheme('gray')">Серая</button>
+<button class="action-btn theme-btn" data-themebtn="night" onclick="applyTheme('night')">Ночная</button>
+</div>
+<div class="message" id="message"></div>
         </div>
     </div>
     <div class="modal" id="promotionModal">
@@ -550,12 +538,13 @@ margin-bottom: 10px;
         const FILES = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
         const RANKS = ['8', '7', '6', '5', '4', '3', '2', '1'];
 
-        let selectedTime = 5, selectedDifficulty = 'medium', selectedColor = 'white', selectedTheme = 'classic';
+        let selectedTime = 5, selectedDifficulty = 'medium', selectedColor = 'white', selectedTheme = 'night';
         let playerColor = 'white';
         let board = [], selectedSquare = null, currentTurn = 'white';
         let playerTime = 0, aiTime = 0, timerInterval = null;
         let clockLastTick = null;
         let gameActive = false, gameResult = null;
+        let endGameMenuTimeout = null;
         let enPassantTarget = null;
         let castlingRights = { white: { kingSide: true, queenSide: true }, black: { kingSide: true, queenSide: true } };
         let lastMove = null, soundEnabled = true;
@@ -735,11 +724,24 @@ margin-bottom: 10px;
             setupCards('timeCards', 'time');
             setupCards('difficultyCards', 'diff');
             setupCards('colorCards', 'color');
-            setupCards('themeCards', 'theme');
+            applyTheme(selectedTheme);
             document.getElementById('startBtn').onclick = startGame;
         });
 
-        function startGame() {
+        function applyTheme(theme) {
+selectedTheme = theme;
+document.body.classList.remove('theme-light', 'theme-gray', 'theme-night');
+document.body.classList.add('theme-' + theme);
+document.querySelectorAll('.theme-btn').forEach(b => {
+b.classList.toggle('selected', b.dataset.themebtn === theme);
+});
+}
+function restartGame() {
+if (endGameMenuTimeout) { clearTimeout(endGameMenuTimeout); endGameMenuTimeout = null; }
+if (gameActive && !confirm('Начать новую партию с теми же настройками?')) return;
+startGame();
+}
+function startGame() {
             gameActive = false;
             if (thinkingTimeout) { clearTimeout(thinkingTimeout); thinkingTimeout = null; }
             if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
@@ -755,7 +757,8 @@ margin-bottom: 10px;
             if (stockfishAvailable && stockfishWorker) stockfishWorker.postMessage('ucinewgame');
             document.getElementById('menuSection').style.display = 'none';
             document.getElementById('gameSection').style.display = 'block';
-            document.getElementById('boardContainer').className = `board-container theme-${selectedTheme}`;
+            document.getElementById('boardContainer').className = 'board-container';
+            applyTheme(selectedTheme);
             
             playerColor = selectedColor === 'random' ? (Math.random() < 0.5 ? 'white' : 'black') : selectedColor;
             
@@ -2458,7 +2461,7 @@ return score;
             document.getElementById('drawBtn').disabled = true;
             document.getElementById('saveBtn').disabled = false;
             document.getElementById('analysisBtn').style.display = 'inline-block';
-            setTimeout(() => { if(confirm('Новая игра?')) backToMenu(); }, 2000);
+            endGameMenuTimeout = setTimeout(() => { if(confirm('Новая игра?')) backToMenu(); }, 2000);
         }
 
         function showMessage(text) {
@@ -2807,7 +2810,7 @@ stockfishWorker.postMessage('go depth ' + depth);
                 <h3>📊 Анализ партии</h3>
                 <div class="analysis-section">
                     <h4>📋 Информация</h4>
-                    <div style="background:#fff; padding:10px; border-radius:4px; line-height:1.6; font-size: 0.9em;">
+                    <div style="background:var(--surface); padding:10px; border-radius:4px; line-height:1.6; font-size: 0.9em;">
                         <div><strong>Результат:</strong> ${resultText}</div>
                         <div><strong>Длительность:</strong> ${Math.floor(duration / 60)} мин ${duration % 60} сек</div>
                         <div><strong>Всего ходов:</strong> ${moveHistory.length} (${Math.ceil(moveHistory.length/2)} полных)</div>
@@ -2847,7 +2850,7 @@ stockfishWorker.postMessage('go depth ' + depth);
                 <div class="analysis-section">
                     <h4>📈 График оценки</h4>
                     <div class="eval-graph-container"><canvas id="evalGraph"></canvas></div>
-                    <div style="text-align:center; font-weight:bold; font-size:1.05em; padding:6px; background:#fff; border-radius:4px;">
+                    <div style="text-align:center; font-weight:bold; font-size:1.05em; padding:6px; background:var(--surface); border-radius:4px;">
                         Финальная оценка: <span style="color:${finalEval > 0 ? '#0066cc' : '#666'}">${evalText}</span> пешки
                     </div>
                 </div>
