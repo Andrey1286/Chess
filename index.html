@@ -2429,9 +2429,26 @@ return score;
             return alpha;
         }
 
-        function checkGameEnd() {
-            if (!gameActive) return;
-            const wm = generateMoves('white').length;
+        function isInsufficientMaterial() {
+let minors = 0;
+for (let r = 0; r < 8; r++) {
+for (let c = 0; c < 8; c++) {
+const p = board[r][c];
+if (!p) continue;
+const t = p[1];
+if (t === 'p' || t === 'q' || t === 'r') return false;
+if (t === 'n' || t === 'b') minors++;
+}
+}
+return minors <= 1;
+}
+function checkGameEnd() {
+if (!gameActive) return;
+if (isInsufficientMaterial()) {
+endGame('material', null);
+return;
+}
+const wm = generateMoves('white').length;
             const bm = generateMoves('black').length;
             const wc = isKingInCheck('white');
             const bc = isKingInCheck('black');
@@ -2479,6 +2496,7 @@ return score;
             else if (reason==='draw') msg = 'НИЧЬЯ ПО СОГЛАШЕНИЮ.';
             else if (reason==='threefold') msg = 'НИЧЬЯ: ТРОЕКРАТНОЕ ПОВТОРЕНИЕ.';
             else if (reason==='fifty') msg = 'НИЧЬЯ: 50 ХОДОВ.';
+else if (reason==='material') msg = 'НИЧЬЯ: НЕДОСТАТОЧНО МАТЕРИАЛА.';
             showMessage(msg);
             document.getElementById('statusText').textContent = 'ИГРА ОКОНЧЕНА';
             document.getElementById('resignBtn').disabled = true;
@@ -2782,7 +2800,7 @@ const modal = document.getElementById('analysisModal');
                 else if (gameResult.reason === 'stalemate') resultText = '1/2-1/2 (Пат)';
                 else if (gameResult.reason === 'time') resultText = gameResult.winner === playerColor ? '1-0 (Время)' : '0-1 (Время)';
                 else if (gameResult.reason === 'resign') resultText = '0-1 (Сдался)';
-                else if (['draw', 'threefold', 'fifty'].includes(gameResult.reason)) resultText = '1/2-1/2 (Ничья)';
+                else if (['draw', 'threefold', 'fifty', 'material'].includes(gameResult.reason)) resultText = '1/2-1/2 (Ничья)';
             }
             
             const order = { q: 0, r: 1, b: 2, n: 3, p: 4 };
