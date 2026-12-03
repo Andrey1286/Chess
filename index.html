@@ -126,11 +126,26 @@ text-transform: uppercase; margin-top: 10px; letter-spacing: 1px;
 }
 .btn-start:hover { filter: brightness(1.1); transform: translateY(-1px); box-shadow: 0 6px 18px rgba(181,136,99,0.35); }
 .game-layout { display: flex; gap: 20px; align-items: flex-start; justify-content: center; }
-.side-panel { display: flex; flex-direction: column; gap: 12px; width: 132px; flex: 0 0 auto; }
-.side-panel .theme-switcher { flex-direction: column; flex-wrap: nowrap; margin-top: 0; gap: 6px; }
-.side-panel .theme-switcher button { width: 100%; }
-.side-panel .controls { margin-top: 0; flex-direction: column; flex-wrap: nowrap; gap: 6px; }
-.side-panel .controls button { width: 100%; }
+.side-panel { display: flex; flex-direction: column; gap: 10px; width: 132px; flex: 0 0 auto; }
+.side-group {
+background: var(--surface-alt);
+border: 1px solid var(--border);
+border-radius: 10px;
+padding: 8px;
+display: flex;
+flex-direction: column;
+gap: 6px;
+}
+.side-group-label {
+font-size: 0.68em;
+font-weight: 700;
+letter-spacing: 1.2px;
+text-transform: uppercase;
+color: var(--text-muted);
+border-bottom: 1px solid var(--border);
+padding: 0 2px 4px;
+}
+.side-group button { width: 100%; }
 .board-wrapper { display: flex; flex-direction: column; align-items: center; }
 .board-area { position: relative; flex: 0 0 auto; display: flex; align-items: center; gap: 10px; }
 .eval-bar {
@@ -441,11 +456,8 @@ margin-bottom: 10px;
 .btn-decline-draw:hover { background: #aa4444; }
 @media (max-width: 1000px) {
 .game-layout { flex-direction: column; align-items: center; }
-.side-panel { width: 100%; }
-.side-panel .theme-switcher { flex-direction: row; flex-wrap: wrap; justify-content: center; }
-.side-panel .theme-switcher button { width: auto; }
-.side-panel .controls { flex-direction: row; flex-wrap: wrap; justify-content: center; }
-.side-panel .controls button { width: auto; }
+.side-panel { width: 100%; flex-direction: row; flex-wrap: wrap; justify-content: center; }
+.side-group { flex: 1 1 150px; max-width: 240px; }
 .moves-area { width: 100%; height: 160px; }
 .board { grid-template-columns: repeat(8, 50px); grid-template-rows: repeat(8, 50px); }
 .square { width: 50px; height: 50px; }
@@ -504,22 +516,30 @@ margin-bottom: 10px;
             </div>
             <div class="game-layout">
 <div class="side-panel">
-<div class="theme-switcher vertical">
+<div class="side-group">
+<div class="side-group-label">Тема</div>
 <button class="action-btn theme-btn" data-themebtn="light" onclick="applyTheme('light')">Светлая</button>
 <button class="action-btn theme-btn" data-themebtn="gray" onclick="applyTheme('gray')">Серая</button>
 <button class="action-btn theme-btn" data-themebtn="night" onclick="applyTheme('night')">Ночная</button>
 </div>
-<div class="controls vertical">
+<div class="side-group">
+<div class="side-group-label">Управление</div>
 <button class="action-btn" id="soundBtn" onclick="toggleSound()">🔊 Звук</button>
-<button class="action-btn btn-flip" id="flipBtn" onclick="flipBoard()">↻</button>
+<button class="action-btn btn-flip" id="flipBtn" onclick="flipBoard()">↻ Перевернуть</button>
 <button class="action-btn btn-undo" id="undoBtn" onclick="undoMove()" disabled>↩ Отменить</button>
 <button class="action-btn btn-review" id="reviewBtn" onclick="exitReviewMode()" style="display:none;">↩ К игре</button>
+</div>
+<div class="side-group">
+<div class="side-group-label">Партия</div>
 <button class="action-btn btn-draw" id="drawBtn" onclick="offerDraw()">🤝 Ничья</button>
-<button class="action-btn btn-save" id="saveBtn" onclick="saveGame()" disabled>💾</button>
-<button class="action-btn btn-analysis" id="analysisBtn" onclick="showAnalysis()" style="display:none;">📊 Анализ</button>
 <button class="action-btn btn-resign" id="resignBtn" onclick="resign()">Сдаться</button>
-<button class="action-btn" onclick="backToMenu()">В меню</button>
+<button class="action-btn btn-save" id="saveBtn" onclick="saveGame()" disabled>💾 Сохранить</button>
+<button class="action-btn btn-analysis" id="analysisBtn" onclick="showAnalysis()" style="display:none;">📊 Анализ</button>
+</div>
+<div class="side-group">
+<div class="side-group-label">Навигация</div>
 <button class="action-btn" onclick="restartGame()">Играть снова</button>
+<button class="action-btn" onclick="backToMenu()">В меню</button>
 </div>
 </div>
 <div class="board-wrapper">
