@@ -435,11 +435,12 @@ margin-bottom: 10px;
             <h1>♔ Шахматы Pro ♚</h1>
             
             <div class="section-label">⏱ Время</div>
-            <div class="theme-switcher menu" id="themeCards">
-            <button class="action-btn theme-btn" data-themebtn="light" onclick="applyTheme('light')">Светлая</button>
-            <button class="action-btn theme-btn" data-themebtn="gray" onclick="applyTheme('gray')">Серая</button>
-            <button class="action-btn theme-btn" data-themebtn="night" onclick="applyTheme('night')">Ночная</button>
-            </div>
+<div class="cards-container" id="timeCards">
+<div class="card" data-time="3"><div class="card-title">3 мин</div><div class="card-description">Блиц</div></div>
+<div class="card selected" data-time="5"><div class="card-title">5 мин</div><div class="card-description">Блиц</div></div>
+<div class="card" data-time="10"><div class="card-title">10 мин</div><div class="card-description">Рапид</div></div>
+<div class="card" data-time="15"><div class="card-title">15 мин</div><div class="card-description">Рапид</div></div>
+</div>
             
             <div class="section-label">🎯 Уровень</div>
             <div class="cards-container" id="difficultyCards">
@@ -456,13 +457,12 @@ margin-bottom: 10px;
                 <div class="card" data-color="random"><div class="card-title">Случайно</div><div class="card-description">Орёл/решка</div></div>
             </div>
             
-            <div class="section-label">🎨 Тема</div>
-            <div class="cards-container" id="themeCards">
-                <div class="card selected" data-theme="classic"><div class="card-title">Классика</div></div>
-                <div class="card" data-theme="blue"><div class="card-title">Синяя</div></div>
-                <div class="card" data-theme="green"><div class="card-title">Зелёная</div></div>
-                <div class="card" data-theme="purple"><div class="card-title">Фиолетовая</div></div>
-            </div>
+           <div class="section-label">🎨 Тема</div>
+<div class="theme-switcher menu" id="themeCards">
+<button class="action-btn theme-btn" data-themebtn="light" onclick="applyTheme('light')">Светлая</button>
+<button class="action-btn theme-btn" data-themebtn="gray" onclick="applyTheme('gray')">Серая</button>
+<button class="action-btn theme-btn" data-themebtn="night" onclick="applyTheme('night')">Ночная</button>
+</div>
             
             <button class="btn-start" id="startBtn">Начать игру</button>
         </div>
