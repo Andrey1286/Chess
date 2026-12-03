@@ -2650,7 +2650,7 @@ castlingRights = JSON.parse(JSON.stringify(beforePos.castlingRights));
 currentTurn = beforePos.currentTurn;
 halfMoveClock = beforePos.halfMoveClock;
 const fenBefore = generateFEN();
-const bestBefore = await stockfishAnalyzePosition(fenBefore, 18, i, playerMovePositions.length, progressEl);
+const bestBefore = await stockfishAnalyzePosition(fenBefore, 1000, i, playerMovePositions.length, progressEl);
 const afterPos = positionHistory[posAfterIdx];
 board = afterPos.board.map(r => [...r]);
 enPassantTarget = afterPos.enPassantTarget ? {...afterPos.enPassantTarget} : null;
@@ -2658,9 +2658,9 @@ castlingRights = JSON.parse(JSON.stringify(afterPos.castlingRights));
 currentTurn = afterPos.currentTurn;
 halfMoveClock = afterPos.halfMoveClock;
 const fenAfter = generateFEN();
-const evalAfterRaw = await stockfishAnalyzePosition(fenAfter, 18, i, playerMovePositions.length, progressEl);
-const evalAfterFromPlayer = playerColor === 'white' ? -evalAfterRaw : evalAfterRaw;
-const evalBeforeFromPlayer = playerColor === 'white' ? -bestBefore.eval : bestBefore.eval;
+const evalAfterRaw = await stockfishAnalyzePosition(fenAfter, 1000, i, playerMovePositions.length, progressEl);
+const evalAfterFromPlayer = afterPos.currentTurn === playerColor ? evalAfterRaw : -evalAfterRaw;
+const evalBeforeFromPlayer = beforePos.currentTurn === playerColor ? bestBefore.eval : -bestBefore.eval;
 ev.evalBefore = evalBeforeFromPlayer;
 ev.evalAfter = evalAfterFromPlayer;
 ev.swing = evalAfterFromPlayer - evalBeforeFromPlayer;
@@ -2683,7 +2683,7 @@ resolved = true;
 stockfishCallback = null;
 resolve({ eval: 0, move: null });
 }
-}, 10000);
+}, 6000);
 stockfishCallback = (uci, evalCp) => {
 clearTimeout(timeout);
 if (resolved) return;
@@ -2691,8 +2691,9 @@ resolved = true;
 const mv = uciToMove(uci);
 resolve({ eval: evalCp || 0, move: mv });
 };
+stockfishWorker.postMessage('setoption name Skill Level value 20');
 stockfishWorker.postMessage('position fen ' + fen);
-stockfishWorker.postMessage('go depth ' + depth);
+stockfishWorker.postMessage('go movetime ' + depth);
 });
 }
         function renderAnalysisModal() {
