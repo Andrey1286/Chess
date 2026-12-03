@@ -127,7 +127,24 @@ text-transform: uppercase; margin-top: 10px; letter-spacing: 1px;
 .btn-start:hover { filter: brightness(1.1); transform: translateY(-1px); box-shadow: 0 6px 18px rgba(181,136,99,0.35); }
 .game-layout { display: flex; gap: 20px; align-items: flex-start; justify-content: center; }
 .board-wrapper { display: flex; flex-direction: column; align-items: center; }
-.board-area { position: relative; flex: 0 0 auto; }
+.board-area { position: relative; flex: 0 0 auto; display: flex; align-items: center; gap: 10px; }
+.eval-bar {
+width: 16px;
+height: calc(8 * 70px + 12px);
+background: #171717;
+border: 1px solid var(--border);
+border-radius: 3px;
+overflow: hidden;
+position: relative;
+flex: 0 0 auto;
+}
+.eval-bar-white {
+position: absolute; left: 0; right: 0; bottom: 0;
+background: #f2f2f2;
+height: 50%;
+transition: height 0.25s ease;
+}
+.eval-bar.flipped .eval-bar-white { bottom: auto; top: 0; }
 .moves-area {
 width: 220px; background: var(--panel-bg); border: 1px solid var(--border);
 border-radius: 10px; height: 540px; display: flex; flex-direction: column;
@@ -422,6 +439,7 @@ margin-bottom: 10px;
 .moves-area { width: 100%; height: 160px; }
 .board { grid-template-columns: repeat(8, 50px); grid-template-rows: repeat(8, 50px); }
 .square { width: 50px; height: 50px; }
+.eval-bar { height: calc(8 * 50px + 12px); }
 .piece { font-size: 38px; }
 .coord-letter, .coord-number { width: 50px; }
 .coord-number { height: 50px; }
@@ -477,7 +495,8 @@ margin-bottom: 10px;
             <div class="game-layout">
                 <div class="board-wrapper">
                     <div class="board-area">
-                        <div class="board-container theme-classic" id="boardContainer">
+<div class="eval-bar" id="evalBar"><div class="eval-bar-white" id="evalBarWhite"></div></div>
+<div class="board-container theme-classic" id="boardContainer">
                             <div class="board" id="board"></div>
                             <div class="coordinates coord-file" id="coordFileBottom"></div>
                             <div class="coordinates coord-file top" id="coordFileTop"></div>
@@ -565,7 +584,9 @@ margin-bottom: 10px;
         let analysisMode = false;
         let analysisMistakes = [];
         let analysisCurrentIndex = -1;
-        let analysisHighlights = null;
+let analysisHighlights = null;
+let positionEvals = [];
+let displayedPositionIndex = 0;
 
         let audioCtx = null;
 
@@ -678,8 +699,9 @@ margin-bottom: 10px;
         function flipBoard() {
             boardFlipped = !boardFlipped;
             document.getElementById('board').classList.toggle('flipped', boardFlipped);
-            updateCoordinates();
-        }
+updateCoordinates();
+updateEvalBar();
+}
 
         function updateCoordinates() {
             const files = boardFlipped ? [...FILES].reverse() : FILES;
@@ -783,8 +805,10 @@ function startGame() {
             gameResult = null;
             moveHistory = [];
             positionHistory = [];
-            positionHashes = [];
-            moveEvaluations = [];
+positionHashes = [];
+moveEvaluations = [];
+positionEvals = [];
+displayedPositionIndex = 0;
             preMove = null;
             reviewMode = false;
             reviewIndex = -1;
@@ -934,7 +958,8 @@ document.getElementById('gameSection').style.display = 'none';
                 capturedPieces: { white: [...capturedPieces.white], black: [...capturedPieces.black] }
             });
             positionHashes.push(getPositionHash());
-            updateUndoButton();
+displayedPositionIndex = positionHistory.length - 1;
+updateUndoButton();
         }
 
         function updateUndoButton() {
@@ -963,7 +988,8 @@ document.getElementById('gameSection').style.display = 'none';
             capturedPieces = { white: [...targetPos.capturedPieces.white], black: [...targetPos.capturedPieces.black] };
             
             positionHistory.splice(targetIndex + 1);
-            positionHashes.splice(targetIndex + 1);
+positionHashes.splice(targetIndex + 1);
+displayedPositionIndex = positionHistory.length - 1;
             for (let i = 0; i < movesToUndo; i++) {
                 moveHistory.pop();
                 moveEvaluations.pop();
@@ -1019,7 +1045,8 @@ document.getElementById('gameSection').style.display = 'none';
         function goToMove(index) {
             if (index < 0 || index >= positionHistory.length) return;
             reviewMode = true;
-            reviewIndex = index;
+reviewIndex = index;
+displayedPositionIndex = index;
             const pos = positionHistory[index];
             board = pos.board.map(r => [...r]);
             enPassantTarget = pos.enPassantTarget;
@@ -1045,8 +1072,9 @@ document.getElementById('gameSection').style.display = 'none';
                 return;
             }
             reviewMode = false;
-            reviewIndex = -1;
-            const lastPos = positionHistory[positionHistory.length - 1];
+reviewIndex = -1;
+displayedPositionIndex = positionHistory.length - 1;
+const lastPos = positionHistory[positionHistory.length - 1];
             board = lastPos.board.map(r => [...r]);
             enPassantTarget = lastPos.enPassantTarget;
             castlingRights = JSON.parse(JSON.stringify(lastPos.castlingRights));
@@ -1155,8 +1183,8 @@ document.getElementById('gameSection').style.display = 'none';
                 }
             }
             updateCapturedBar();
-        }
-
+updateEvalBar();
+}
         function handlePieceMouseDown(e, r, c) {
             if (!gameActive || reviewMode || analysisMode) return;
             const code = board[r][c];
@@ -2666,11 +2694,27 @@ ev.evalAfter = evalAfterFromPlayer;
 ev.swing = evalAfterFromPlayer - evalBeforeFromPlayer;
 ev.bestMove = bestBefore.move ? { fr: bestBefore.move.fr, fc: bestBefore.move.fc, tr: bestBefore.move.tr, tc: bestBefore.move.tc } : null;
 }
+const sign = playerColor === 'white' ? 1 : -1;
+positionEvals = new Array(positionHistory.length).fill(null);
+for (let i = 0; i < moveEvaluations.length; i++) {
+const ev = moveEvaluations[i];
+if (ev.evalBefore === null || ev.evalAfter === null) continue;
+const posAfterIdx = playerMovePositions[i];
+if (posAfterIdx === undefined) continue;
+positionEvals[posAfterIdx - 1] = sign * ev.evalBefore;
+positionEvals[posAfterIdx] = sign * ev.evalAfter;
+}
+let lastEvalValue = 0;
+for (let j = 0; j < positionEvals.length; j++) {
+if (positionEvals[j] === null) positionEvals[j] = lastEvalValue;
+else lastEvalValue = positionEvals[j];
+}
 board = savedBoard;
 enPassantTarget = savedEP;
 castlingRights = savedCR;
 currentTurn = savedTurn;
 halfMoveClock = savedHalf;
+updateEvalBar();
 renderAnalysisModal();
 }
 function stockfishAnalyzePosition(fen, currentIdx, total, progressEl) {
@@ -2864,9 +2908,10 @@ const modal = document.getElementById('analysisModal');
             const mt = analysisMistakes[mistakeIndex];
             document.getElementById('analysisModal').classList.remove('active');
             analysisMode = true;
-            reviewMode = false;
-            reviewIndex = -1;
-            analysisCurrentIndex = mistakeIndex;
+reviewMode = false;
+reviewIndex = -1;
+analysisCurrentIndex = mistakeIndex;
+displayedPositionIndex = mt.positionBefore;
             const pos = positionHistory[mt.positionBefore];
             board = pos.board.map(r => [...r]);
             enPassantTarget = pos.enPassantTarget;
@@ -2938,8 +2983,9 @@ const modal = document.getElementById('analysisModal');
 
         function exitAnalysis() {
             analysisMode = false;
-            analysisCurrentIndex = -1;
-            analysisHighlights = null;
+analysisCurrentIndex = -1;
+analysisHighlights = null;
+displayedPositionIndex = positionHistory.length - 1;
             document.getElementById('analysisPanel').classList.remove('active');
             document.getElementById('analysisPanel').innerHTML = '';
             if (positionHistory.length > 0) {
@@ -2957,7 +3003,18 @@ const modal = document.getElementById('analysisModal');
             document.getElementById('statusText').textContent = gameActive ? (currentTurn === playerColor ? 'ВАШ ХОД' : 'ХОД КОМПЬЮТЕРА') : 'ИГРА ОКОНЧЕНА';
             renderBoard();
         }
-
+function updateEvalBar() {
+const bar = document.getElementById('evalBar');
+const fill = document.getElementById('evalBarWhite');
+if (!bar || !fill) return;
+bar.classList.toggle('flipped', boardFlipped);
+let cp = positionEvals[displayedPositionIndex];
+if (cp === null || cp === undefined) cp = -evaluateBoard();
+if (cp > 9000) cp = 9000;
+if (cp < -9000) cp = -9000;
+const pct = 100 / (1 + Math.pow(10, -cp / 500));
+fill.style.height = pct.toFixed(1) + '%';
+}
         function drawEvalGraph() {
             const canvas = document.getElementById('evalGraph');
             if (!canvas || moveEvaluations.length === 0) return;
