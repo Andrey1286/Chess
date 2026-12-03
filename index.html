@@ -19,14 +19,14 @@
 --board-dark: #b58863;
 }
 body.theme-light {
---bg-color: #e0e0e0;
---panel-bg: #cccccc;
+--bg-color: #f7f7f7;
+--panel-bg: #ffffff;
 --surface: #ffffff;
---surface-alt: #f5f5f5;
---card-bg: #d6d6d6;
---text-main: #333333;
---text-muted: #555555;
---border: #bbbbbb;
+--surface-alt: #f0f0f0;
+--card-bg: #ffffff;
+--text-main: #2a2a2a;
+--text-muted: #5a5a5a;
+--border: #d5d5d5;
 --board-light: #f0d9b5;
 --board-dark: #b58863;
 }
@@ -738,7 +738,6 @@ b.classList.toggle('selected', b.dataset.themebtn === theme);
 }
 function restartGame() {
 if (endGameMenuTimeout) { clearTimeout(endGameMenuTimeout); endGameMenuTimeout = null; }
-if (gameActive && !confirm('Начать новую партию с теми же настройками?')) return;
 startGame();
 }
 function startGame() {
@@ -824,18 +823,16 @@ function startGame() {
         }
 
         function backToMenu() {
-            if(thinkingTimeout) { clearTimeout(thinkingTimeout); thinkingTimeout = null; }
-            if(confirm('Закончить игру?')) {
-                stopTimer(); gameActive = false;
-                analysisMode = false;
-                analysisMistakes = [];
-                analysisCurrentIndex = -1;
-                analysisHighlights = null;
-                document.getElementById('analysisPanel').classList.remove('active');
-                document.getElementById('menuSection').style.display = 'block';
-                document.getElementById('gameSection').style.display = 'none';
-            }
-        }
+if(thinkingTimeout) { clearTimeout(thinkingTimeout); thinkingTimeout = null; }
+stopTimer(); gameActive = false;
+analysisMode = false;
+analysisMistakes = [];
+analysisCurrentIndex = -1;
+analysisHighlights = null;
+document.getElementById('analysisPanel').classList.remove('active');
+document.getElementById('menuSection').style.display = 'block';
+document.getElementById('gameSection').style.display = 'none';
+}
 
         function resign() {
             if(!gameActive) return;
@@ -2461,7 +2458,7 @@ return score;
             document.getElementById('drawBtn').disabled = true;
             document.getElementById('saveBtn').disabled = false;
             document.getElementById('analysisBtn').style.display = 'inline-block';
-            endGameMenuTimeout = setTimeout(() => { if(confirm('Новая игра?')) backToMenu(); }, 2000);
+            endGameMenuTimeout = null;
         }
 
         function showMessage(text) {
