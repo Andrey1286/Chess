@@ -3245,6 +3245,7 @@ let tBoard = [], tFlipped = false, tMode = 'pieces';
 let tSel = null, tValid = [], tLast = null;
 let tOpenIdx = 0, tOpenPly = 0, tOpenNotes = [], tAutoTimer = null;
 let tPuzIdx = 1, tPuz = null, tPuzStage = 0, tPuzDone = false;
+let tPuzLevel = 1, tPuzSeen = new Set(), tPuzCache = {};
 let tDrag = null, tDragClone = null, tDragStarted = false, tSuppressClick = false, tPromoSquare = null;
 const TRAIN_OPENINGS = [
 { name: 'Испанская партия', idea: 'Белые давят на пункт e5 конём f3 и слоном b5.', moves: [[6,4,4,4],[1,4,3,4],[7,6,5,5],[0,1,2,2],[7,5,3,1],[1,0,2,0],[3,1,4,0],[0,6,2,5],[7,4,7,6],[0,5,1,4]] },
@@ -3338,7 +3339,10 @@ sub.innerHTML = '<div class="tgroup-label">Дебют</div>' +
 TRAIN_OPENINGS.map((e,i) => `<button class="action-btn" onclick="trainOpening(${i})">${e.name}</button>`).join('');
 trainOpening(0);
 } else {
-sub.innerHTML = '<div class="tgroup-label">Задача</div>' +
+sub.innerHTML = '<div class="tgroup-label">Сложность</div>' +
+[['1','Лёгкие'],['2','Средние'],['3','Сложные']].map(([v,n]) =>
+`<button class="action-btn${String(tPuzLevel)===v?' active':''}" onclick="tSetPuzLevel(${v})">${n}</button>`).join('') +
+'<div class="tgroup-label" style="margin-top:6px;">Задача</div>' +
 '<button class="action-btn" onclick="trainLoadPuzzle(Math.max(1, tPuzIdx-1))">← Предыдущая</button>' +
 '<button class="action-btn" onclick="trainLoadPuzzle(Math.min(100, tPuzIdx+1))">Следующая →</button>' +
 '<button class="action-btn" onclick="trainLoadPuzzle(tPuzIdx)">⟲ Заново</button>';
