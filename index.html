@@ -494,6 +494,38 @@ margin-bottom: 10px;
 .coord-number { width: auto; height: 12.5%; }
 .cards-container { grid-template-columns: repeat(2, 1fr); }
 }
+    .t-solved-mark {
+position: absolute;
+top: 50%;
+left: 50%;
+width: 46%;
+aspect-ratio: 1 / 1;
+transform: translate(-50%, -50%);
+border-radius: 50%;
+background: radial-gradient(circle at 50% 42%, #55cf72 0%, #2f9e44 72%);
+box-shadow: 0 10px 34px rgba(0,0,0,0.45), inset 0 0 0 5px rgba(255,255,255,0.28);
+display: flex;
+align-items: center;
+justify-content: center;
+z-index: 600;
+pointer-events: none;
+animation: tSolvedPop 1.6s ease-out forwards;
+}
+.t-solved-mark svg { width: 66%; height: 66%; display: block; }
+.t-solved-mark svg polyline {
+fill: none;
+stroke: #ffffff;
+stroke-width: 12;
+stroke-linecap: round;
+stroke-linejoin: round;
+}
+@keyframes tSolvedPop {
+0%   { opacity: 0; transform: translate(-50%,-50%) scale(0.35); }
+16%  { opacity: 1; transform: translate(-50%,-50%) scale(1.12); }
+28%  { opacity: 1; transform: translate(-50%,-50%) scale(1); }
+72%  { opacity: 1; transform: translate(-50%,-50%) scale(1); }
+100% { opacity: 0; transform: translate(-50%,-50%) scale(0.92); }
+}
 </style>
 </head>
 <body class="theme-night">
