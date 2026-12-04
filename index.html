@@ -3641,14 +3641,48 @@ if (!hasMate) return false;
 }
 return true;
 }
+let tSolvedTimer = null;
+let tSolvedSoundTimer = null;
+
+function tShowSolvedMark() {
+const cont = document.getElementById('trainBoardContainer');
+if (!cont) return;
+const old = cont.querySelector('.t-solved-mark');
+if (old) old.remove();
+if (tSolvedTimer) { clearTimeout(tSolvedTimer); tSolvedTimer = null; }
+const mark = document.createElement('div');
+mark.className = 't-solved-mark';
+mark.innerHTML = '<svg viewBox="0 0 100 100" aria-hidden="true"><polyline points="24,52 43,71 77,31"></polyline></svg>';
+cont.appendChild(mark);
+tSolvedTimer = setTimeout(() => { mark.remove(); tSolvedTimer = null; }, 1650);
+}
+
+function tHideSolvedMark() {
+if (tSolvedTimer) { clearTimeout(tSolvedTimer); tSolvedTimer = null; }
+if (tSolvedSoundTimer) { clearTimeout(tSolvedSoundTimer); tSolvedSoundTimer = null; }
+const cont = document.getElementById('trainBoardContainer');
+if (!cont) return;
+const old = cont.querySelector('.t-solved-mark');
+if (old) old.remove();
+}
+
 function tPuzzleSolved(mv, text) {
+const isCapture = !!tBoard[mv[2]][mv[3]];
 applySimple(tBoard, mv);
 tPuzDone = true;
 tLast = { from:{r:mv[0],c:mv[1]}, to:{r:mv[2],c:mv[3]} };
 tSel = null; tValid = [];
-playSound('victory');
-document.getElementById('trainInfo').innerHTML = text;
 tRender();
+playSound(isCapture ? 'capture' : 'move');
+const puzRef = tPuz, token = tPuzToken;
+if (tSolvedSoundTimer) clearTimeout(tSolvedSoundTimer);
+tSolvedSoundTimer = setTimeout(() => {
+tSolvedSoundTimer = null;
+if (tMode !== 'puzzles' || tPuz !== puzRef || tPuzToken !== token) return;
+playSound('victory');
+tShowSolvedMark();
+document.getElementById('trainInfo').innerHTML = text;
+}, 450);
 }
 function tTryPuzzle(mv) {
 if (!tPuz || tPuzDone || tPuzStage === 2) return;
