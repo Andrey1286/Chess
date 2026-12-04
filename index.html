@@ -3419,11 +3419,13 @@ tStopAuto();
 document.getElementById('trainInfo').innerHTML = '<b>' + TRAIN_OPENINGS[tOpenIdx].name + '.</b> Ход ' + (tOpenPly + 1) + ' в этой линии некорректен и не сыгран. Демонстрация остановлена.';
 return;
 }
+const captured = !!tBoard[mv[2]][mv[3]];
 tOpenNotes.push(tNotation(mv));
 tApplyBook(mv);
 tLast = { from:{r:mv[0],c:mv[1]}, to:{r:mv[2],c:mv[3]} };
 tOpenPly++;
 if (tOpenPly >= line.moves.length) tStopAuto();
+playSound(captured ? 'capture' : 'move');
 tOpenInfo(); tRender();
 }
 function trainOpenPrev() {
