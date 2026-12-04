@@ -3196,7 +3196,11 @@ fill.style.height = pct.toFixed(1) + '%';
         }
 
         function closeAnalysis() {
-            document.getElementById('analysisModal').classList.remove('active');
+document.getElementById('analysisModal').classList.remove('active');
+}
+function renderAnalysisModal() {
+const modal = document.getElementById('analysisModal');
+const content = document.getElementById('analysisContent');
         }// === ОБУЧЕНИЕ ===
 let tBoard = [], tFlipped = false, tMode = 'pieces';
 let tSel = null, tValid = [], tLast = null;
