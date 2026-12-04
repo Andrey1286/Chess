@@ -739,6 +739,50 @@ gain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
 osc.connect(gain); gain.connect(audioCtx.destination);
 osc.start(startTime); osc.stop(startTime + duration + 0.05);
 }
+function playWoodenHit(startTime, loudness, duration, lowFreq) {
+if (!audioCtx) return;
+const sr = audioCtx.sampleRate;
+const len = Math.floor(sr * duration);
+const buf = audioCtx.createBuffer(1, len, sr);
+const data = buf.getChannelData(0);
+for (let i = 0; i < len; i++) {
+const t = i / sr;
+const env = Math.exp(-t * 18);
+const noise = (Math.random() * 2 - 1);
+const click = t < 0.003 ? Math.exp(-t * 900) * 0.7 : 0;
+data[i] = (noise * 0.55 + click) * env;
+}
+const src = audioCtx.createBufferSource();
+src.buffer = buf;
+const hp = audioCtx.createBiquadFilter();
+hp.type = 'highpass'; hp.frequency.value = 700;
+const lp = audioCtx.createBiquadFilter();
+lp.type = 'lowpass'; lp.frequency.value = 3200;
+const gain = audioCtx.createGain();
+gain.gain.setValueAtTime(loudness, startTime);
+src.connect(hp); hp.connect(lp); lp.connect(gain); gain.connect(audioCtx.destination);
+src.start(startTime);
+if (lowFreq) {
+const osc = audioCtx.createOscillator();
+const g2 = audioCtx.createGain();
+osc.type = 'sine'; osc.frequency.value = lowFreq;
+g2.gain.setValueAtTime(loudness * 0.35, startTime);
+g2.gain.exponentialRampToValueAtTime(0.0001, startTime + 0.12);
+osc.connect(g2); g2.connect(audioCtx.destination);
+osc.start(startTime); osc.stop(startTime + 0.15);
+}
+}
+function playTone(freq, startTime, duration, type, loudness) {
+if (!audioCtx) return;
+const osc = audioCtx.createOscillator();
+const gain = audioCtx.createGain();
+osc.type = type || 'sine';
+osc.frequency.setValueAtTime(freq, startTime);
+gain.gain.setValueAtTime(loudness || 0.15, startTime);
+gain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
+osc.connect(gain); gain.connect(audioCtx.destination);
+osc.start(startTime); osc.stop(startTime + duration + 0.05);
+}
 function playSound(type) {
 if (!soundEnabled) return;
 initAudio();
