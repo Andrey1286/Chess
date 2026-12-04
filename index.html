@@ -1800,20 +1800,23 @@ updateEvalBar();
             modal.classList.add('active');
         }
 
-        function getNotation(fr, fc, tr, tc, code, captured, castle, ep, promo) {
-            const f = 'abcdefgh', rk = '87654321';
-            if (castle) return tc > fc ? 'O-O' : 'O-O-O';
-            const type = code[1];
-            let n = type.toUpperCase();
-            if (type === 'p') n = '';
-            if (captured || ep) {
-                if (type === 'p') n = f[fc];
-                n += 'x';
-            }
-            n += f[tc] + rk[tr];
-            if (promo) n += '=' + promo[1].toUpperCase();
-            return n;
-        }
+        const RU_PIECE = { k: 'Кр', q: 'Ф', r: 'Л', b: 'С', n: 'К' };
+function enNotation(n) {
+return String(n).replace(/Кр/g,'K').replace(/Ф/g,'Q').replace(/Л/g,'R').replace(/С/g,'B').replace(/К/g,'N');
+}
+function getNotation(fr, fc, tr, tc, code, captured, castle, ep, promo) {
+const f = 'abcdefgh', rk = '87654321';
+if (castle) return tc > fc ? 'O-O' : 'O-O-O';
+const type = code[1];
+let n = type === 'p' ? '' : (RU_PIECE[type] || '');
+if (captured || ep) {
+if (type === 'p') n = f[fc];
+n += 'x';
+}
+n += f[tc] + rk[tr];
+if (promo) n += '=' + (RU_PIECE[promo[1]] || '');
+return n;
+}
 
         // === ТАЙМЕР: списание по реальному времени, а не по тику интервала ===
 function chargeClock() {
@@ -2717,8 +2720,8 @@ if (c) c.getContext('2d').clearRect(0, 0, c.width, c.height);
             let moveText = '';
             for (let i = 0; i < moveHistory.length; i += 2) {
                 const moveNum = Math.floor(i/2) + 1;
-                moveText += `${moveNum}. ${moveHistory[i].notation}`;
-                if (moveHistory[i+1]) moveText += ` ${moveHistory[i+1].notation} `;
+                moveText += `${moveNum}. ${enNotation(moveHistory[i].notation)}`;
+if (moveHistory[i+1]) moveText += ` ${enNotation(moveHistory[i+1].notation)} `;
             }
             moveText += ` ${result}`;
             return pgn + moveText;
@@ -2772,7 +2775,7 @@ if (c) c.getContext('2d').clearRect(0, 0, c.width, c.height);
             const code = board[move.fr][move.fc];
             if (!code) return '?';
             const type = code[1];
-            let n = type === 'p' ? '' : type.toUpperCase();
+            let n = type === 'p' ? '' : (RU_PIECE[type] || '');
             if (board[move.tr][move.tc]) {
                 if (type === 'p') n = f[move.fc];
                 n += 'x';
@@ -3419,7 +3422,7 @@ const code = tBoard[mv[0]][mv[1]];
 const f='abcdefgh', rk='87654321';
 if (code[1]==='k' && Math.abs(mv[3]-mv[1])===2) return mv[3]>mv[1] ? 'O-O' : 'O-O-O';
 const cap = !!tBoard[mv[2]][mv[3]];
-let n = code[1]==='p' ? (cap ? f[mv[1]] : '') : code[1].toUpperCase();
+let n = code[1]==='p' ? (cap ? f[mv[1]] : '') : (RU_PIECE[code[1]] || '');
 if (cap) n += 'x';
 n += f[mv[3]] + rk[mv[2]];
 if (code[1]==='p' && (mv[2]===0||mv[2]===7)) n += '=Q';
