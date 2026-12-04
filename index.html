@@ -3641,6 +3641,7 @@ tPuzStage = 2;
 tLast = { from:{r:mv[0],c:mv[1]}, to:{r:mv[2],c:mv[3]} };
 tSel = null; tValid = [];
 tRender();
+playSound('move');
 document.getElementById('trainInfo').innerHTML = '✅ Верно! Чёрные отвечают…';
 const puzRef = tPuz;
 setTimeout(() => {
@@ -3654,6 +3655,7 @@ if (replies.length) {
 const b = replies[(tPuz.replyPick || 0) % replies.length];
 applySimple(tBoard, [b.fr, b.fc, b.tr, b.tc]);
 tLast = { from:{r:b.fr,c:b.fc}, to:{r:b.tr,c:b.tc} };
+playSound('move');
 }
 tPuzStage = 1;
 document.getElementById('trainInfo').innerHTML = 'Теперь поставьте мат в один ход.';
