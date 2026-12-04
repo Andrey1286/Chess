@@ -3532,6 +3532,16 @@ const rng = mulberry32(idx*7919+13);
 tPuz = genPuzzle(rng, level);
 if (!tPuz) { document.getElementById('trainInfo').innerHTML = 'Не удалось собрать задачу, откройте соседнюю.'; return; }
 tPuz.level = level;
+if (tKingsTooClose(tPuz.board) || withBoard(tPuz.board, () => isKingInCheck('black') || isKingInCheck('white'))) {
+let fixed = null;
+for (let k = 1; k <= 100 && !fixed; k++) {
+const alt = genPuzzle(mulberry32((idx + k) * 7919 + 13), level);
+if (alt && !tKingsTooClose(alt.board) && !withBoard(alt.board, () => isKingInCheck('black') || isKingInCheck('white'))) fixed = alt;
+}
+if (!fixed) { document.getElementById('trainInfo').innerHTML = 'Задача не прошла проверку, откройте соседнюю.'; return; }
+tPuz = fixed;
+tPuz.level = level;
+}
 tBoard = tPuz.board.map(r=>r.slice());
 tPuzStage = 0; tPuzDone = false; tSel = null; tValid = []; tLast = null;
 document.getElementById('trainControls').innerHTML =
@@ -3571,6 +3581,7 @@ tRender();
 }, 700);
 }
 function tTryMove(fr,fc,tr,tc) {
+if (!tLegal(fr,fc,tr,tc)) { tSel = null; tValid = []; tRender(); return; }
 if (tMode === 'puzzles') { tTryPuzzle([fr,fc,tr,tc]); return; }
 applySimple(tBoard, [fr,fc,tr,tc]);
 tLast = { from:{r:fr,c:fc}, to:{r:tr,c:tc} };
@@ -3598,9 +3609,31 @@ container.appendChild(d);
 });
 modal.classList.add('active');
 }
+function tKingsTooClose(bd) {
+const wk = findKing(bd, 'w'), bk = findKing(bd, 'b');
+if (!wk || !bk) return true;
+return Math.max(Math.abs(wk[0]-bk[0]), Math.abs(wk[1]-bk[1])) < 2;
+}
+function tLegal(fr, fc, tr, tc) {
+const mover = tBoard[fr][fc];
+if (!mover) return false;
+const target = tBoard[tr][tc];
+if (target && target[1] === 'k') return false;
+return withBoard(tBoard, () => {
+if (!isValidMove(fr, fc, tr, tc)) return false;
+const nb = tBoard.map(row => row.slice());
+applySimple(nb, [fr, fc, tr, tc]);
+if (tKingsTooClose(nb)) return false;
+if (isKingInCheck(getColor(mover), nb)) return false;
+return true;
+});
+}
 function tSelect(r,c) {
 tSel = {r,c};
-tValid = withBoard(tBoard, () => { const res=[]; for(let tr=0;tr<8;tr++) for(let tc=0;tc<8;tc++) if (isValidMove(r,c,tr,tc)) res.push({r:tr,c:tc}); return res; });
+tValid = [];
+for (let tr=0; tr<8; tr++) for (let tc=0; tc<8; tc++) {
+if (tLegal(r,c,tr,tc)) tValid.push({r:tr,c:tc});
+}
 }
 function tClick(r,c) {
 if (tSuppressClick) { tSuppressClick = false; return; }
@@ -3659,7 +3692,7 @@ if (!tDragStarted) { tClick(d.r, d.c); return; }
 tSuppressClick = true;
 const target = tSquareFromEvent(e);
 tSel = null; tValid = [];
-if (target && withBoard(tBoard, () => isValidMove(d.r, d.c, target.r, target.c))) {
+if (target && tLegal(d.r, d.c, target.r, target.c)) {
 tTryMove(d.r, d.c, target.r, target.c);
 } else {
 tRender();
