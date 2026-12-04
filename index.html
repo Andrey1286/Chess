@@ -3315,12 +3315,14 @@ trainMode('pieces');
 }
 function closeTraining() {
 tStopAuto();
+tHideSolvedMark();
 document.getElementById('trainSection').classList.remove('active');
 document.getElementById('gameSection').style.display = 'none';
 document.getElementById('menuSection').style.display = 'block';
 }
 function trainMode(m) {
 tStopAuto();
+tHideSolvedMark();
 tMode = m; tSel = null; tValid = []; tLast = null;
 ['tmPieces','tmOpenings','tmPuzzles'].forEach(id => document.getElementById(id).classList.toggle('active', id === 'tm' + m[0].toUpperCase() + m.slice(1)));
 const sub = document.getElementById('trainSubMenu');
@@ -3606,6 +3608,7 @@ return p;
 return null;
 }
 function trainLoadPuzzle(idx) {
+tHideSolvedMark();
 tPuzIdx = idx;
 const info = document.getElementById('trainInfo');
 const cached = tPuzCache[tPuzLevel + ':' + idx];
