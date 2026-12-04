@@ -3680,11 +3680,12 @@ modal.classList.add('active');
 function tTryMove(fr,fc,tr,tc) {
 if (!tLegal(fr,fc,tr,tc)) { tSel = null; tValid = []; tRender(); return; }
 if (tMode === 'puzzles') { tTryPuzzle([fr,fc,tr,tc]); return; }
+const captured = tBoard[tr][tc];
 applySimple(tBoard, [fr,fc,tr,tc]);
 tLast = { from:{r:fr,c:fc}, to:{r:tr,c:tc} };
 tSel = null; tValid = [];
 tRender();
-playSound('move');
+playSound(captured ? 'capture' : 'move');
 if (tBoard[tr][tc] === 'wp' && tr === 0) tOfferPromotion(tr, tc);
 }
 function tSelect(r,c) {
