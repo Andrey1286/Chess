@@ -592,13 +592,6 @@ margin-bottom: 10px;
                 </div>
             </div>
             <div class="message" id="message"></div>
-        </div>
-    </div>
-    <div class="end-overlay" id="endOverlay" onclick="if(event.target===this) closeEndOverlay()">
-<canvas id="confettiCanvas"></canvas>
-<div class="end-title" id="endTitle"></div>
-<div class="end-sub" id="endSub"></div>
-<button class="action-btn end-close" onclick="closeEndOverlay()">Закрыть</button>
 </div>
 <div class="train-section" id="trainSection">
 <div class="train-layout">
@@ -628,7 +621,14 @@ margin-bottom: 10px;
 </div>
 </div>
 </div>
-        <div class="modal" id="promotionModal">
+</div>
+    <div class="end-overlay" id="endOverlay" onclick="if(event.target===this) closeEndOverlay()">
+<canvas id="confettiCanvas"></canvas>
+<div class="end-title" id="endTitle"></div>
+<div class="end-sub" id="endSub"></div>
+<button class="action-btn end-close" onclick="closeEndOverlay()">Закрыть</button>
+</div>
+<div class="modal" id="promotionModal">
 <div class="modal-content">
 <h3>Превращение пешки</h3>
 <div class="promotion-pieces" id="promotionPieces"></div>
@@ -871,7 +871,8 @@ function startGame() {
             initStockfish();
             if (stockfishAvailable && stockfishWorker) stockfishWorker.postMessage('ucinewgame');
             document.getElementById('menuSection').style.display = 'none';
-            document.getElementById('gameSection').style.display = 'block';
+document.getElementById('trainSection').classList.remove('active');
+document.getElementById('gameSection').style.display = 'block';
             document.getElementById('boardContainer').className = 'board-container';
             applyTheme(selectedTheme);
             
