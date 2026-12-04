@@ -3620,11 +3620,13 @@ tRender();
 }
 function tTryPuzzle(mv) {
 if (!tPuz || tPuzDone || tPuzStage === 2) return;
+const isCapture = !!tBoard[mv[2]][mv[3]];
 if (isMateAfter(tBoard, mv)) {
 tPuzzleSolved(mv, '✅ Верно! Мат. Жмите «Следующая».');
 return;
 }
 if (tPuz.type === 'm1' || tPuzStage === 1) {
+playSound(isCapture ? 'capture' : 'move');
 document.getElementById('trainInfo').innerHTML = '❌ Мата не получается. Попробуйте ещё.';
 tSel = null; tValid = [];
 tRender(); return;
@@ -3632,6 +3634,7 @@ tRender(); return;
 const nb = tBoard.map(r => r.slice());
 applySimple(nb, mv);
 if (!tForcesMateIn1(nb)) {
+playSound(isCapture ? 'capture' : 'move');
 document.getElementById('trainInfo').innerHTML = '❌ Этот ход не форсирует мат в два хода. Попробуйте другой.';
 tSel = null; tValid = [];
 tRender(); return;
@@ -3641,7 +3644,7 @@ tPuzStage = 2;
 tLast = { from:{r:mv[0],c:mv[1]}, to:{r:mv[2],c:mv[3]} };
 tSel = null; tValid = [];
 tRender();
-playSound('move');
+playSound(isCapture ? 'capture' : 'move');
 document.getElementById('trainInfo').innerHTML = '✅ Верно! Чёрные отвечают…';
 const puzRef = tPuz;
 setTimeout(() => {
@@ -3653,9 +3656,10 @@ return !tKingsTooClose(cb) && !isKingInCheck('black', cb);
 });
 if (replies.length) {
 const b = replies[(tPuz.replyPick || 0) % replies.length];
+const replyCapture = !!tBoard[b.tr][b.tc];
 applySimple(tBoard, [b.fr, b.fc, b.tr, b.tc]);
 tLast = { from:{r:b.fr,c:b.fc}, to:{r:b.tr,c:b.tc} };
-playSound('move');
+playSound(replyCapture ? 'capture' : 'move');
 }
 tPuzStage = 1;
 document.getElementById('trainInfo').innerHTML = 'Теперь поставьте мат в один ход.';
