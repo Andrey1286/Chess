@@ -3245,6 +3245,7 @@ let tBoard = [], tFlipped = false, tMode = 'pieces';
 let tSel = null, tValid = [], tLast = null;
 let tOpenIdx = 0, tOpenPly = 0, tOpenNotes = [], tAutoTimer = null;
 let tPuzIdx = 1, tPuz = null, tPuzStage = 0, tPuzDone = false;
+let tPuzToken = 0, tPuzBusy = false;
 let tPuzLevel = 1, tPuzSeen = new Set(), tPuzCache = {};
 let tDrag = null, tDragClone = null, tDragStarted = false, tSuppressClick = false, tPromoSquare = null;
 const TRAIN_OPENINGS = [
@@ -3283,7 +3284,7 @@ function stdBoard() { return [
 ['wr','wn','wb','wq','wk','wb','wn','wr']]; }
 function withBoard(bd, fn) {
 const sb = board, se = enPassantTarget, sc = castlingRights;
-board = bd; enPassantTarget = null;
+board = bd.map(row => row.slice()); enPassantTarget = null;
 castlingRights = { white:{kingSide:false,queenSide:false}, black:{kingSide:false,queenSide:false} };
 try { return fn(); } finally { board = sb; enPassantTarget = se; castlingRights = sc; }
 }
@@ -3572,6 +3573,7 @@ tPuz = p;
 tPuz.level = tPuzLevel;
 tBoard = p.board.map(r=>r.slice());
 tPuzStage = 0; tPuzDone = false; tSel = null; tValid = []; tLast = null;
+tPuzToken++; tPuzBusy = false;
 document.getElementById('trainControls').innerHTML =
 '<button class="action-btn" onclick="trainLoadPuzzle(Math.max(1,tPuzIdx-1))">← Предыдущая</button>' +
 '<button class="action-btn" onclick="trainLoadPuzzle(Math.min(100,tPuzIdx+1))">Следующая →</button>' +
@@ -3585,6 +3587,7 @@ tRender();
 }, cached ? 0 : 30);
 }
 function tTryPuzzle(mv) {
+if (tPuzBusy || tPuzDone) return;
 const needMate = (tPuz.type==='m1') || (tPuzStage===1);
 if (needMate) {
 if (isMateAfter(tBoard, mv)) {
@@ -3602,19 +3605,25 @@ if (!isKey) {
 document.getElementById('trainInfo').innerHTML = '❌ Не то. Ищите ход, после которого мат неизбежен.';
 tRender(); return;
 }
-applySimple(tBoard, mv); tPuzStage = 1;
+applySimple(tBoard, mv); tPuzStage = 1; tPuzBusy = true;
 tLast = { from:{r:mv[0],c:mv[1]}, to:{r:mv[2],c:mv[3]} };
 tSel = null; tValid = [];
 tRender();
 document.getElementById('trainInfo').innerHTML = '✅ Верно! Чёрные отвечают...';
+const token = tPuzToken;
 setTimeout(()=>{
-if (tMode!=='puzzles' || tPuzDone) return;
-const replies = withBoard(tBoard,()=>generateMoves('black'));
+if (token !== tPuzToken || tMode!=='puzzles' || tPuzDone) { tPuzBusy = false; return; }
+const replies = withBoard(tBoard,()=>generateMoves('black')).filter(b => {
+const nb = tBoard.map(r=>r.slice());
+applySimple(nb, [b.fr,b.fc,b.tr,b.tc]);
+return !tKingsTooClose(nb) && !isKingInCheck('black', nb);
+});
 if (replies.length) {
 const b = replies[tPuz.replyPick % replies.length];
 applySimple(tBoard,[b.fr,b.fc,b.tr,b.tc]);
 tLast = { from:{r:b.fr,c:b.fc}, to:{r:b.tr,c:b.tc} };
 }
+tPuzBusy = false;
 document.getElementById('trainInfo').innerHTML = 'Теперь поставьте мат в один ход.';
 tRender();
 }, 700);
@@ -3659,6 +3668,7 @@ function tClick(r,c) {
 if (tSuppressClick) { tSuppressClick = false; return; }
 if (tMode === 'openings') return;
 if (tPromoSquare) return;
+if (tMode === 'puzzles' && (tPuzBusy || tPuzDone)) return;
 if (tSel && tValid.some(v=>v.r===r&&v.c===c)) {
 const mv = [tSel.r,tSel.c,r,c];
 tSel = null; tValid = [];
@@ -3672,6 +3682,7 @@ tRender();
 }
 function tPieceMouseDown(e, r, c) {
 if (tMode === 'openings' || tPromoSquare) return;
+if (tMode === 'puzzles' && (tPuzBusy || tPuzDone)) return;
 const code = tBoard[r][c];
 if (!code || code[0] !== 'w') return;
 if (tMode === 'puzzles' && tPuzDone) return;
