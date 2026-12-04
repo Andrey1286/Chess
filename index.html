@@ -3684,6 +3684,7 @@ applySimple(tBoard, [fr,fc,tr,tc]);
 tLast = { from:{r:fr,c:fc}, to:{r:tr,c:tc} };
 tSel = null; tValid = [];
 tRender();
+playSound('move');
 if (tBoard[tr][tc] === 'wp' && tr === 0) tOfferPromotion(tr, tc);
 }
 function tSelect(r,c) {
