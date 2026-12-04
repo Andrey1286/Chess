@@ -3398,6 +3398,49 @@ n += f[mv[3]] + rk[mv[2]];
 if (code[1]==='p' && (mv[2]===0||mv[2]===7)) n += '=Q';
 return n;
 }
+function tBookLegal(mv) {
+const fr = mv[0], fc = mv[1], tr = mv[2], tc = mv[3];
+if (fr<0||fr>7||fc<0||fc>7||tr<0||tr>7||tc<0||tc>7) return false;
+if (fr===tr && fc===tc) return false;
+const code = tBoard[fr][fc];
+if (!code) return false;
+const color = code[0], type = code[1];
+const target = tBoard[tr][tc];
+if (target && (target[0] === color || target[1] === 'k')) return false;
+const dr = tr-fr, dc = tc-fc, adr = Math.abs(dr), adc = Math.abs(dc);
+const clear = () => {
+const sr = dr===0?0:(dr>0?1:-1), sc = dc===0?0:(dc>0?1:-1);
+let r = fr+sr, c = fc+sc;
+while (r!==tr || c!==tc) { if (tBoard[r][c]) return false; r+=sr; c+=sc; }
+return true;
+};
+if (type === 'p') {
+const dir = color==='w' ? -1 : 1;
+const start = color==='w' ? 6 : 1;
+if (dc===0 && !target) {
+if (dr===dir) return true;
+if (fr===start && dr===2*dir && !tBoard[fr+dir][fc]) return true;
+return false;
+}
+if (adc===1 && dr===dir) return !!target;
+return false;
+}
+if (type === 'n') return (adr===2&&adc===1)||(adr===1&&adc===2);
+if (type === 'b') return adr===adc && clear();
+if (type === 'r') return (dr===0||dc===0) && clear();
+if (type === 'q') return (dr===0||dc===0||adr===adc) && clear();
+if (type === 'k') {
+if (adr<=1 && adc<=1) return true;
+if (dr===0 && adc===2) {
+const ks = dc>0;
+if (tBoard[fr][ks?7:0] !== color+'r') return false;
+const cols = ks ? [5,6] : [1,2,3];
+return cols.every(c => !tBoard[fr][c]);
+}
+return false;
+}
+return false;
+}
 function tApplyBook(mv) {
 const code = tBoard[mv[0]][mv[1]];
 if (code[1]==='k' && Math.abs(mv[3]-mv[1])===2) { const ks = mv[3]>mv[1]; tBoard[mv[0]][ks?5:3]=tBoard[mv[0]][ks?7:0]; tBoard[mv[0]][ks?7:0]=''; }
@@ -3409,6 +3452,11 @@ function trainOpenNext() {
 const line = TRAIN_OPENINGS[tOpenIdx];
 const mv = line.moves[tOpenPly];
 if (!mv) { tStopAuto(); tOpenInfo(); return; }
+if (!tBookLegal(mv)) {
+tStopAuto();
+document.getElementById('trainInfo').innerHTML = '<b>' + TRAIN_OPENINGS[tOpenIdx].name + '.</b> Ход ' + (tOpenPly + 1) + ' в этой линии некорректен и не сыгран. Демонстрация остановлена.';
+return;
+}
 tOpenNotes.push(tNotation(mv));
 tApplyBook(mv);
 tLast = { from:{r:mv[0],c:mv[1]}, to:{r:mv[2],c:mv[3]} };
