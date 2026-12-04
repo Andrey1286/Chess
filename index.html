@@ -3244,6 +3244,7 @@ let tSel = null, tValid = [];
 let tOpenIdx = 0, tOpenPly = 0, tOpenNotes = [];
 let tPuzIdx = 1, tPuz = null, tPuzStage = 0, tPuzDone = false;
 let tDrag = null, tDragClone = null, tDragStarted = false, tSuppressClick = false;
+let tLast = null, tAutoTimer = null, tPromoSquare = null;
 const PIECE_LESSONS = {
 'p': { name: 'Пешка', text: 'Ходит вперёд на одну клетку, с начальной позиции — на две. Бьёт наискосок вперёд. Дойдя до последней горизонтали, превращается в ферзя.', setup: [['wp',6,4],['bn',5,3],['bb',5,5],['wk',7,0],['bk',0,7]] },
 'n': { name: 'Конь', text: 'Ходит буквой «Г»: две клетки по прямой и одну вбок. Перепрыгивает любые фигуры.', setup: [['wn',3,3],['bp',1,2],['bp',5,4],['wk',7,0],['bk',0,7]] },
