@@ -3695,7 +3695,6 @@ tPuzzleSolved(mv, '✅ Верно! Мат. Жмите «Следующая».');
 return;
 }
 if (tPuz.type === 'm1' || tPuzStage === 1) {
-playSound(isCapture ? 'capture' : 'move');
 document.getElementById('trainInfo').innerHTML = '❌ Мата не получается. Попробуйте ещё.';
 tSel = null; tValid = [];
 tRender(); return;
@@ -3703,7 +3702,6 @@ tRender(); return;
 const nb = tBoard.map(r => r.slice());
 applySimple(nb, mv);
 if (!tForcesMateIn1(nb)) {
-playSound(isCapture ? 'capture' : 'move');
 document.getElementById('trainInfo').innerHTML = '❌ Этот ход не форсирует мат в два хода. Попробуйте другой.';
 tSel = null; tValid = [];
 tRender(); return;
