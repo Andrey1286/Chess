@@ -335,6 +335,16 @@ display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
 background: rgba(0,0,0,0.7); z-index: 1000; justify-content: center; align-items: center;
 }
 .modal.active { display: flex; }
+.end-overlay {
+display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+z-index: 1200; background: rgba(0,0,0,0.55);
+justify-content: center; align-items: center; flex-direction: column; text-align: center;
+}
+.end-overlay.active { display: flex; }
+.end-title { font-size: 3em; font-weight: 800; letter-spacing: 3px; color: #ffffff; text-shadow: 0 4px 18px rgba(0,0,0,0.65); z-index: 2; }
+.end-sub { margin-top: 10px; color: #dddddd; font-size: 1.05em; z-index: 2; }
+.end-close { margin-top: 24px; z-index: 2; }
+#confettiCanvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; }
 .modal-content {
 background: var(--surface-alt); padding: 24px; border-radius: 16px;
 box-shadow: 0 10px 40px rgba(0,0,0,0.6); border: 1px solid var(--border);
@@ -387,6 +397,7 @@ border-left: 4px solid var(--border);
 .mistake-item .mi-num { color: #888; font-weight: 700; font-size: 0.85em; min-width: 38px; font-family: monospace; }
 .mistake-item .mi-move { font-weight: 700; font-family: monospace; font-size: 0.95em; min-width: 60px; }
 .mistake-item .mi-swing { font-size: 0.8em; color: #999; }
+.mistake-item .mi-best { font-size: 0.8em; color: #2f9e44; font-family: monospace; font-weight: 700; }
 .mistake-item .mi-badge {
 margin-left: auto; font-size: 0.72em; padding: 2px 8px; border-radius: 10px;
 font-weight: 700; color: white; white-space: nowrap;
@@ -566,6 +577,12 @@ margin-bottom: 10px;
             <div class="message" id="message"></div>
         </div>
     </div>
+    <div class="end-overlay" id="endOverlay" onclick="if(event.target===this) closeEndOverlay()">
+<canvas id="confettiCanvas"></canvas>
+<div class="end-title" id="endTitle"></div>
+<div class="end-sub" id="endSub"></div>
+<button class="action-btn end-close" onclick="closeEndOverlay()">Закрыть</button>
+</div>
     <div class="modal" id="promotionModal">
         <div class="modal-content">
             <h3>Превращение пешки</h3>
@@ -834,8 +851,9 @@ function startGame() {
                 document.getElementById('statusText').textContent = 'ВАШ ХОД';
             }
             
-            gameResult = null;
-            moveHistory = [];
+           gameResult = null;
+closeEndOverlay();
+moveHistory = [];
             positionHistory = [];
 positionHashes = [];
 moveEvaluations = [];
@@ -888,6 +906,7 @@ analysisHighlights = null;
 document.getElementById('analysisPanel').classList.remove('active');
 document.getElementById('menuSection').style.display = 'block';
 document.getElementById('gameSection').style.display = 'none';
+closeEndOverlay();
 }
 
         function resign() {
@@ -2530,7 +2549,10 @@ const wm = generateMoves('white').length;
             else if (reason==='fifty') msg = 'НИЧЬЯ: 50 ХОДОВ.';
 else if (reason==='material') msg = 'НИЧЬЯ: НЕДОСТАТОЧНО МАТЕРИАЛА.';
             showMessage(msg);
-            document.getElementById('statusText').textContent = 'ИГРА ОКОНЧЕНА';
+const isWin = (reason==='checkmate'||reason==='time'||reason==='resign') && winner===playerColor;
+const isLoss = (reason==='checkmate'||reason==='time'||reason==='resign') && winner!==playerColor;
+showEndOverlay(isWin ? 'ПОБЕДА!' : (isLoss ? 'ПОРАЖЕНИЕ' : 'НИЧЬЯ'), msg, isWin);
+document.getElementById('statusText').textContent = 'ИГРА ОКОНЧЕНА';
             document.getElementById('resignBtn').disabled = true;
             document.getElementById('undoBtn').disabled = true;
             document.getElementById('drawBtn').disabled = true;
@@ -2538,7 +2560,60 @@ else if (reason==='material') msg = 'НИЧЬЯ: НЕДОСТАТОЧНО МАТ
             document.getElementById('analysisBtn').style.display = 'inline-block';
             endGameMenuTimeout = null;
         }
-
+let confettiTimer = null;
+function launchConfetti() {
+const canvas = document.getElementById('confettiCanvas');
+if (!canvas) return;
+const ctx = canvas.getContext('2d');
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+const colors = ['#f0d9b5', '#b58863', '#66cc66', '#ffcc00', '#66b3ff', '#ff8a8a', '#ffffff'];
+const parts = [];
+for (let i = 0; i < 160; i++) {
+parts.push({
+x: Math.random() * canvas.width,
+y: -20 - Math.random() * canvas.height * 0.6,
+w: 6 + Math.random() * 6,
+h: 8 + Math.random() * 8,
+vx: -1.5 + Math.random() * 3,
+vy: 2 + Math.random() * 3.5,
+rot: Math.random() * Math.PI,
+vr: -0.1 + Math.random() * 0.2,
+color: colors[Math.floor(Math.random() * colors.length)]
+});
+}
+let frames = 0;
+if (confettiTimer) cancelAnimationFrame(confettiTimer);
+const step = () => {
+ctx.clearRect(0, 0, canvas.width, canvas.height);
+parts.forEach(p => {
+p.x += p.vx; p.y += p.vy; p.rot += p.vr; p.vy += 0.03;
+ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+ctx.fillStyle = p.color; ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+ctx.restore();
+});
+frames++;
+if (frames < 420) confettiTimer = requestAnimationFrame(step);
+else ctx.clearRect(0, 0, canvas.width, canvas.height);
+};
+step();
+}
+function showEndOverlay(title, sub, isWin) {
+const ov = document.getElementById('endOverlay');
+if (!ov) return;
+document.getElementById('endTitle').textContent = title;
+document.getElementById('endSub').textContent = sub;
+ov.classList.add('active');
+if (isWin) launchConfetti();
+}
+function closeEndOverlay() {
+const ov = document.getElementById('endOverlay');
+if (!ov) return;
+ov.classList.remove('active');
+if (confettiTimer) cancelAnimationFrame(confettiTimer);
+const c = document.getElementById('confettiCanvas');
+if (c) c.getContext('2d').clearRect(0, 0, c.width, c.height);
+}
         function showMessage(text) {
             const el = document.getElementById('message');
             el.textContent = text;
@@ -2729,6 +2804,7 @@ currentTurn = beforePos.currentTurn;
 halfMoveClock = beforePos.halfMoveClock;
 const fenBefore = generateFEN();
 const bestBefore = await stockfishAnalyzePosition(fenBefore, i, playerMovePositions.length, progressEl);
+const bestMoveNotation = bestBefore.move ? getMoveNotation(bestBefore.move) : null;
 const afterPos = positionHistory[posAfterIdx];
 board = afterPos.board.map(r => [...r]);
 enPassantTarget = afterPos.enPassantTarget ? {...afterPos.enPassantTarget} : null;
@@ -2743,6 +2819,7 @@ ev.evalBefore = evalBeforeFromPlayer;
 ev.evalAfter = evalAfterFromPlayer;
 ev.swing = evalAfterFromPlayer - evalBeforeFromPlayer;
 ev.bestMove = bestBefore.move ? { fr: bestBefore.move.fr, fc: bestBefore.move.fc, tr: bestBefore.move.tr, tc: bestBefore.move.tc } : null;
+ev.bestMoveNotation = bestMoveNotation;
 }
 const sign = playerColor === 'white' ? 1 : -1;
 positionEvals = new Array(positionHistory.length).fill(null);
@@ -2870,7 +2947,8 @@ const modal = document.getElementById('analysisModal');
                     evalBefore: ev.evalBefore,
                     evalAfter: ev.evalAfter,
                     bestMove: ev.bestMove,
-                    classification: cls
+bestMoveNotation: ev.bestMoveNotation || null,
+classification: cls
                 });
             }
             analysisMistakes = mistakes;
@@ -2892,7 +2970,8 @@ const modal = document.getElementById('analysisModal');
                             <span class="mi-num">${moveNum}.</span>
                             <span class="mi-move">${mt.move}</span>
                             <span class="mi-swing">${swingStr}</span>
-                            <span class="mi-badge ${cls}">${label}</span>
+<span class="mi-best">лучше: ${mt.bestMoveNotation || '—'}</span>
+<span class="mi-badge ${cls}">${label}</span>
                         </div>
                     `;
                 });
