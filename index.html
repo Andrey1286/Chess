@@ -3593,7 +3593,8 @@ el.appendChild(sq);
 }
 tUpdateCoords();
 }
-            if (analysisMode) {
+document.addEventListener('keydown', (e) => {
+if (analysisMode) {
                 if (e.key === 'ArrowLeft') { e.preventDefault(); analysisPrev(); }
                 else if (e.key === 'ArrowRight') { e.preventDefault(); analysisNext(); }
                 else if (e.key === 'Escape') { e.preventDefault(); exitAnalysis(); }
