@@ -3235,13 +3235,14 @@ fill.style.height = pct.toFixed(1) + '%';
         function closeAnalysis() {
             document.getElementById('analysisModal').classList.remove('active');
         }
-// === ОБУЧЕНИЕ ===
+        // === ОБУЧЕНИЕ ===
 let tBoard = [], tFlipped = false, tMode = 'pieces';
 let tSel = null, tValid = [];
 let tOpenIdx = 0, tOpenPly = 0, tOpenNotes = [];
 let tPuzIdx = 1, tPuz = null, tPuzStage = 0, tPuzDone = false;
+let tDrag = null, tDragClone = null, tDragStarted = false, tSuppressClick = false;
 const PIECE_LESSONS = {
-'p': { name: 'Пешка', text: 'Ходит вперёд на одну клетку, с начальной позиции — на две. Бьёт наискосок вперёд.', setup: [['wp',6,4],['bn',5,3],['bb',5,5],['wk',7,0],['bk',0,7]] },
+'p': { name: 'Пешка', text: 'Ходит вперёд на одну клетку, с начальной позиции — на две. Бьёт наискосок вперёд. Дойдя до последней горизонтали, превращается в ферзя.', setup: [['wp',6,4],['bn',5,3],['bb',5,5],['wk',7,0],['bk',0,7]] },
 'n': { name: 'Конь', text: 'Ходит буквой «Г»: две клетки по прямой и одну вбок. Перепрыгивает любые фигуры.', setup: [['wn',3,3],['bp',1,2],['bp',5,4],['wk',7,0],['bk',0,7]] },
 'b': { name: 'Слон', text: 'Ходит по диагоналям на любое расстояние, всегда остаётся на полях своего цвета.', setup: [['wb',3,3],['bp',0,6],['bp',6,0],['wk',7,1],['bk',0,5]] },
 'r': { name: 'Ладья', text: 'Ходит по вертикали и горизонтали на любое расстояние.', setup: [['wr',3,3],['bp',3,7],['bp',0,3],['wk',7,1],['bk',7,7]] },
@@ -3263,6 +3264,12 @@ castlingRights = { white:{kingSide:false,queenSide:false}, black:{kingSide:false
 try { return fn(); } finally { board = sb; enPassantTarget = se; castlingRights = sc; }
 }
 function applySimple(bd, mv) { bd[mv[2]][mv[3]] = bd[mv[0]][mv[1]]; bd[mv[0]][mv[1]] = ''; }
+function tPromote(bd) {
+for (let c=0;c<8;c++) {
+if (bd[0][c] === 'wp') bd[0][c] = 'wq';
+if (bd[7][c] === 'bp') bd[7][c] = 'bq';
+}
+}
 function isMateAfter(bd, mv) {
 const nb = bd.map(r=>r.slice()); applySimple(nb, mv);
 return withBoard(nb, () => isKingInCheck('black') && generateMoves('black').length === 0);
@@ -3305,12 +3312,13 @@ tBoard = emptyBoard();
 L.setup.forEach(([code,r,c]) => { tBoard[r][c] = code; });
 tSel = null; tValid = [];
 document.getElementById('trainControls').innerHTML = '';
-document.getElementById('trainInfo').innerHTML = '<b>' + L.name + '.</b> ' + L.text + ' Кликайте по белой фигуре и по подсвеченным клеткам: точки — ходы, кольца — взятия.';
+document.getElementById('trainInfo').innerHTML = '<b>' + L.name + '.</b> ' + L.text + ' Фигуру можно вести мышью или кликать по ней и по подсвеченным клеткам: точки — ходы, кольца — взятия.';
 tRender();
 }
 function trainOpening(i) {
 tOpenIdx = i; tOpenPly = 0; tOpenNotes = [];
 tBoard = stdBoard();
+tSel = null; tValid = [];
 document.getElementById('trainControls').innerHTML =
 '<button class="action-btn" onclick="trainOpenPrev()">← Назад</button>' +
 '<button class="action-btn" onclick="trainOpenNext()">Вперёд →</button>' +
@@ -3336,7 +3344,7 @@ if (code[1]==='p' && (mv[2]===0||mv[2]===7)) tBoard[mv[2]][mv[3]] = code[0]+'q';
 }
 function trainOpenNext() {
 const mv = OPENING_BOOK_DATA[tOpenIdx].moves[tOpenPly];
-if (!mv) return;
+if (!mv) { document.getElementById('trainInfo').innerHTML = '<b>' + OPENING_BOOK_DATA[tOpenIdx].name + '.</b> Дебют показан полностью.'; return; }
 tOpenNotes.push(tNotation(mv));
 tApplyBook(mv);
 tOpenPly++;
@@ -3390,6 +3398,7 @@ for (let attempt=0; attempt<80; attempt++) {
 const codes = pools[Math.floor(rng()*pools.length)];
 const bd = randomPosition(rng, codes, true);
 if (!bd) continue;
+if (withBoard(bd,()=>{ const wk=findKing(bd,'w'), bk=findKing(bd,'b'); return Math.max(Math.abs(wk[0]-bk[0]),Math.abs(wk[1]-bk[1]))<2; })) continue;
 const m1 = allMatingMoves(bd);
 if (level===1) {
 if (m1.length>=1) return { board: bd, type:'m1', keys: m1.map(m=>[m.fr,m.fc,m.tr,m.tc]), replyPick: Math.floor(rng()*97) };
@@ -3429,7 +3438,7 @@ tPuzIdx = idx;
 const level = idx<=40?1:(idx<=70?2:3);
 const rng = mulberry32(idx*7919+13);
 tPuz = genPuzzle(rng, level);
-if (!tPuz) { document.getElementById('trainInfo').innerHTML = 'Не удалось собрать задачу, откройте другую.'; return; }
+if (!tPuz) { document.getElementById('trainInfo').innerHTML = 'Не удалось собрать задачу, откройте соседнюю.'; return; }
 tPuz.level = level;
 tBoard = tPuz.board.map(r=>r.slice());
 tPuzStage = 0; tPuzDone = false; tSel = null; tValid = [];
@@ -3458,6 +3467,7 @@ document.getElementById('trainInfo').innerHTML = '❌ Не то. Ищите хо
 tRender(); return;
 }
 applySimple(tBoard, mv); tPuzStage = 1;
+tSel = null; tValid = [];
 tRender();
 document.getElementById('trainInfo').innerHTML = '✅ Верно! Чёрные отвечают...';
 setTimeout(()=>{
@@ -3468,30 +3478,99 @@ document.getElementById('trainInfo').innerHTML = 'Теперь поставьт�
 tRender();
 }, 700);
 }
+function tTryMove(fr,fc,tr,tc) {
+if (tMode === 'puzzles') { tTryPuzzle([fr,fc,tr,tc]); return; }
+applySimple(tBoard, [fr,fc,tr,tc]);
+tPromote(tBoard);
+tSel = null; tValid = [];
+tRender();
+}
+function tSelect(r,c) {
+tSel = {r,c};
+tValid = withBoard(tBoard, () => { const res=[]; for(let tr=0;tr<8;tr++) for(let tc=0;tc<8;tc++) if (isValidMove(r,c,tr,tc)) res.push({r:tr,c:tc}); return res; });
+}
 function tClick(r,c) {
+if (tSuppressClick) { tSuppressClick = false; return; }
 if (tMode === 'openings') return;
-const code = tBoard[r][c];
 if (tSel && tValid.some(v=>v.r===r&&v.c===c)) {
 const mv = [tSel.r,tSel.c,r,c];
 tSel = null; tValid = [];
-if (tMode === 'puzzles') { tTryPuzzle(mv); return; }
-applySimple(tBoard, mv); tRender(); return;
+tTryMove(mv[0],mv[1],mv[2],mv[3]);
+return;
 }
-if (code && code[0]==='w' && !(tMode==='puzzles' && tPuzDone)) {
-tSel = {r,c};
-tValid = withBoard(tBoard, ()=>{ const res=[]; for(let tr=0;tr<8;tr++)for(let tc=0;tc<8;tc++) if(isValidMove(r,c,tr,tc)) res.push({r:tr,c:tc}); return res; });
-} else { tSel = null; tValid = []; }
+const code = tBoard[r][c];
+if (code && code[0]==='w' && !(tMode==='puzzles' && tPuzDone)) { tSelect(r,c); }
+else { tSel = null; tValid = []; }
 tRender();
 }
+function tPieceMouseDown(e, r, c) {
+if (tMode === 'openings') return;
+const code = tBoard[r][c];
+if (!code || code[0] !== 'w') return;
+if (tMode === 'puzzles' && tPuzDone) return;
+e.preventDefault();
+tDrag = { r, c, x: e.clientX, y: e.clientY };
+tDragStarted = false;
+document.addEventListener('mousemove', tDragMove);
+document.addEventListener('mouseup', tDragUp);
+}
+function tDragMove(e) {
+if (!tDrag) return;
+if (!tDragStarted && (Math.abs(e.clientX - tDrag.x) > 8 || Math.abs(e.clientY - tDrag.y) > 8)) {
+tDragStarted = true;
+const src = document.querySelector(`#trainBoard .piece[data-row="${tDrag.r}"][data-col="${tDrag.c}"]`);
+if (src) {
+tDragClone = src.cloneNode(true);
+tDragClone.classList.add('dragging-piece');
+tDragClone.style.width = src.offsetWidth + 'px';
+tDragClone.style.height = src.offsetHeight + 'px';
+document.body.appendChild(tDragClone);
+}
+tSelect(tDrag.r, tDrag.c);
+tRender();
+const src2 = document.querySelector(`#trainBoard .piece[data-row="${tDrag.r}"][data-col="${tDrag.c}"]`);
+if (src2) src2.style.opacity = '0.3';
+}
+if (tDragStarted && tDragClone) {
+tDragClone.style.left = (e.clientX - tDragClone.offsetWidth / 2) + 'px';
+tDragClone.style.top = (e.clientY - tDragClone.offsetHeight / 2) + 'px';
+}
+}
+function tDragUp(e) {
+document.removeEventListener('mousemove', tDragMove);
+document.removeEventListener('mouseup', tDragUp);
+if (tDragClone) { tDragClone.remove(); tDragClone = null; }
+const d = tDrag; tDrag = null;
+if (!d) return;
+if (!tDragStarted) { tClick(d.r, d.c); return; }
+tSuppressClick = true;
+const target = tSquareFromEvent(e);
+tSel = null; tValid = [];
+if (target && withBoard(tBoard, () => isValidMove(d.r, d.c, target.r, target.c))) {
+tTryMove(d.r, d.c, target.r, target.c);
+} else {
+tRender();
+}
+}
+function tSquareFromEvent(e) {
+const el = document.getElementById('trainBoard');
+const rect = el.getBoundingClientRect();
+let x = e.clientX - rect.left, y = e.clientY - rect.top;
+if (tFlipped) { x = rect.width - x; y = rect.height - y; }
+const c = Math.floor(x / (rect.width/8)), r = Math.floor(y / (rect.height/8));
+if (r>=0 && r<8 && c>=0 && c<8) return {r,c};
+return null;
+}
+function tFlip(){ tFlipped = !tFlipped; tRender(); }
 function tUpdateCoords() {
 const files = tFlipped ? [...FILES].reverse() : FILES;
-const ranks = tFlipped ? RANKS : [...RANKS].reverse();
+const ranks = tFlipped ? [...RANKS].reverse() : RANKS;
 ['tCoordFileBottom','tCoordFileTop'].forEach(id=>{ document.getElementById(id).innerHTML = files.map(f=>`<span class="coord-letter">${f}</span>`).join(''); });
 ['tCoordRankLeft','tCoordRankRight'].forEach(id=>{ document.getElementById(id).innerHTML = ranks.map(r=>`<span class="coord-number">${r}</span>`).join(''); });
 }
-function tFlip(){ tFlipped = !tFlipped; tRender(); }
 function tRender() {
 const el = document.getElementById('trainBoard');
+if (!el) return;
 el.innerHTML = '';
 el.classList.toggle('flipped', tFlipped);
 for (let r=0;r<8;r++) for (let c=0;c<8;c++) {
@@ -3504,14 +3583,16 @@ if (code && PIECE_SYMBOLS[code]) {
 const p = document.createElement('div');
 p.className = 'piece ' + (code[0]==='w'?'white-piece':'black-piece');
 p.textContent = PIECE_SYMBOLS[code];
+p.dataset.row = r; p.dataset.col = c;
+p.addEventListener('dragstart', (e)=>e.preventDefault());
+if (tMode !== 'openings') p.addEventListener('mousedown', (e)=>tPieceMouseDown(e,r,c));
 sq.appendChild(p);
 }
-sq.addEventListener('click', () => tClick(r,c));
+sq.addEventListener('click', ()=>tClick(r,c));
 el.appendChild(sq);
 }
 tUpdateCoords();
 }
-        document.addEventListener('keydown', (e) => {
             if (analysisMode) {
                 if (e.key === 'ArrowLeft') { e.preventDefault(); analysisPrev(); }
                 else if (e.key === 'ArrowRight') { e.preventDefault(); analysisNext(); }
