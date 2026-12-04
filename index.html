@@ -3333,21 +3333,90 @@ function trainPiece(t) {
 const L = PIECE_LESSONS[t];
 tBoard = emptyBoard();
 L.setup.forEach(([code,r,c]) => { tBoard[r][c] = code; });
-tSel = null; tValid = [];
+tSel = null; tValid = []; tLast = null;
 document.getElementById('trainControls').innerHTML = '';
 document.getElementById('trainInfo').innerHTML = '<b>' + L.name + '.</b> ' + L.text + ' Фигуру можно вести мышью или кликать по ней и по подсвеченным клеткам: точки — ходы, кольца — взятия.';
 tRender();
 }
+function tStopAuto() {
+if (tAutoTimer) { clearInterval(tAutoTimer); tAutoTimer = null; }
+const b = document.getElementById('tAutoBtn');
+if (b) b.textContent = '▶ Авто';
+}
+function tToggleAuto() {
+if (tAutoTimer) { tStopAuto(); return; }
+const b = document.getElementById('tAutoBtn');
+if (b) b.textContent = '⏸ Стоп';
+tAutoTimer = setInterval(() => {
+if (tMode !== 'openings') { tStopAuto(); return; }
+if (tOpenPly >= TRAIN_OPENINGS[tOpenIdx].moves.length) { tStopAuto(); return; }
+trainOpenNext();
+}, 900);
+}
 function trainOpening(i) {
+tStopAuto();
 tOpenIdx = i; tOpenPly = 0; tOpenNotes = [];
 tBoard = stdBoard();
-tSel = null; tValid = [];
+tSel = null; tValid = []; tLast = null;
 document.getElementById('trainControls').innerHTML =
 '<button class="action-btn" onclick="trainOpenPrev()">← Назад</button>' +
 '<button class="action-btn" onclick="trainOpenNext()">Вперёд →</button>' +
+'<button class="action-btn" id="tAutoBtn" onclick="tToggleAuto()">▶ Авто</button>' +
 '<button class="action-btn" onclick="trainOpening(tOpenIdx)">⟲ Сначала</button>';
 tOpenInfo();
 tRender();
+}
+function tNotation(mv) {
+const code = tBoard[mv[0]][mv[1]];
+const f='abcdefgh', rk='87654321';
+if (code[1]==='k' && Math.abs(mv[3]-mv[1])===2) return mv[3]>mv[1] ? 'O-O' : 'O-O-O';
+const cap = !!tBoard[mv[2]][mv[3]];
+let n = code[1]==='p' ? (cap ? f[mv[1]] : '') : code[1].toUpperCase();
+if (cap) n += 'x';
+n += f[mv[3]] + rk[mv[2]];
+if (code[1]==='p' && (mv[2]===0||mv[2]===7)) n += '=Q';
+return n;
+}
+function tApplyBook(mv) {
+const code = tBoard[mv[0]][mv[1]];
+if (code[1]==='k' && Math.abs(mv[3]-mv[1])===2) { const ks = mv[3]>mv[1]; tBoard[mv[0]][ks?5:3]=tBoard[mv[0]][ks?7:0]; tBoard[mv[0]][ks?7:0]=''; }
+if (code[1]==='p' && mv[1]!==mv[3] && !tBoard[mv[2]][mv[3]]) tBoard[mv[0]][mv[3]]='';
+tBoard[mv[2]][mv[3]] = code; tBoard[mv[0]][mv[1]] = '';
+if (code[1]==='p' && (mv[2]===0||mv[2]===7)) tBoard[mv[2]][mv[3]] = code[0]+'q';
+}
+function trainOpenNext() {
+const line = TRAIN_OPENINGS[tOpenIdx];
+const mv = line.moves[tOpenPly];
+if (!mv) { tStopAuto(); return; }
+tOpenNotes.push(tNotation(mv));
+tApplyBook(mv);
+tLast = { from:{r:mv[0],c:mv[1]}, to:{r:mv[2],c:mv[3]} };
+tOpenPly++;
+if (tOpenPly >= line.moves.length) tStopAuto();
+tOpenInfo(); tRender();
+}
+function trainOpenPrev() {
+tStopAuto();
+if (tOpenPly === 0) return;
+tOpenPly--; tOpenNotes.pop();
+tBoard = stdBoard();
+tLast = null;
+TRAIN_OPENINGS[tOpenIdx].moves.slice(0, tOpenPly).forEach(m => {
+tApplyBook(m);
+tLast = { from:{r:m[0],c:m[1]}, to:{r:m[2],c:m[3]} };
+});
+tOpenInfo(); tRender();
+}
+function tOpenInfo() {
+const e = TRAIN_OPENINGS[tOpenIdx];
+const total = e.moves.length;
+const line = tOpenNotes.length
+? tOpenNotes.map((n,i)=> (i%2===0 ? (i/2+1)+'. ' : '') + n).join(' ')
+: 'Нажимайте «Вперёд» или «Авто»: ходы идут по очереди — белые, чёрные, белые…';
+const turn = tOpenPly >= total ? 'Демонстрация завершена.' : (tOpenPly % 2 === 0 ? 'Сейчас ход белых.' : 'Сейчас ход чёрных.');
+document.getElementById('trainInfo').innerHTML =
+'<b>' + e.name + '.</b> ' + e.idea + '<br>' + line +
+'<br><span style="color:var(--text-muted)">' + turn + ' Полуходов: ' + tOpenPly + ' / ' + total + '</span>';
 }
 function tNotation(mv) {
 const code = tBoard[mv[0]][mv[1]];
@@ -3464,7 +3533,7 @@ tPuz = genPuzzle(rng, level);
 if (!tPuz) { document.getElementById('trainInfo').innerHTML = 'Не удалось собрать задачу, откройте соседнюю.'; return; }
 tPuz.level = level;
 tBoard = tPuz.board.map(r=>r.slice());
-tPuzStage = 0; tPuzDone = false; tSel = null; tValid = [];
+tPuzStage = 0; tPuzDone = false; tSel = null; tValid = []; tLast = null;
 document.getElementById('trainControls').innerHTML =
 '<button class="action-btn" onclick="trainLoadPuzzle(Math.max(1,tPuzIdx-1))">← Предыдущая</button>' +
 '<button class="action-btn" onclick="trainLoadPuzzle(Math.min(100,tPuzIdx+1))">Следующая →</button>' +
@@ -3504,9 +3573,30 @@ tRender();
 function tTryMove(fr,fc,tr,tc) {
 if (tMode === 'puzzles') { tTryPuzzle([fr,fc,tr,tc]); return; }
 applySimple(tBoard, [fr,fc,tr,tc]);
-tPromote(tBoard);
+tLast = { from:{r:fr,c:fc}, to:{r:tr,c:tc} };
 tSel = null; tValid = [];
 tRender();
+if (tBoard[tr][tc] === 'wp' && tr === 0) tOfferPromotion(tr, tc);
+}
+function tOfferPromotion(r, c) {
+tPromoSquare = { r, c };
+const modal = document.getElementById('promotionModal');
+const container = document.getElementById('promotionPieces');
+container.innerHTML = '';
+['wq','wr','wb','wn'].forEach(pCode => {
+const d = document.createElement('div');
+d.className = 'promo-opt';
+d.textContent = PIECE_SYMBOLS[pCode];
+d.onclick = () => {
+tBoard[r][c] = pCode;
+tPromoSquare = null;
+modal.classList.remove('active');
+playSound('move');
+tRender();
+};
+container.appendChild(d);
+});
+modal.classList.add('active');
 }
 function tSelect(r,c) {
 tSel = {r,c};
@@ -3599,6 +3689,7 @@ el.classList.toggle('flipped', tFlipped);
 for (let r=0;r<8;r++) for (let c=0;c<8;c++) {
 const sq = document.createElement('div');
 sq.className = 'square ' + ((r+c)%2===0 ? 'white' : 'black');
+if (tLast && ((tLast.from.r===r&&tLast.from.c===c)||(tLast.to.r===r&&tLast.to.c===c))) sq.classList.add('last-move');
 if (tValid.some(v=>v.r===r&&v.c===c)) { sq.classList.add('valid-move'); if (tBoard[r][c]) sq.classList.add('capture'); }
 if (tSel && tSel.r===r && tSel.c===c) sq.classList.add('selected');
 const code = tBoard[r][c];
@@ -3654,8 +3745,15 @@ if (analysisMode) {
         });
 
         document.addEventListener('click', (e) => {
-            if (e.target.classList.contains('modal')) e.target.classList.remove('active');
-        });
+if (e.target.classList.contains('modal')) {
+e.target.classList.remove('active');
+if (e.target.id === 'promotionModal' && tPromoSquare) {
+tBoard[tPromoSquare.r][tPromoSquare.c] = 'wq';
+tPromoSquare = null;
+tRender();
+}
+}
+});
     </script>
 </body>
 </html>
