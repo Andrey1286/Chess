@@ -3439,20 +3439,52 @@ document.getElementById('trainInfo').innerHTML =
 '<br><span style="color:var(--text-muted)">' + turn + ' Полуходов: ' + tOpenPly + ' / ' + total + '</span>';
 }
 function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
-function randomPosition(rng, codes, edgeBlack) {
-for (let a=0;a<300;a++) {
-const bd = emptyBoard(); const used = [];
-let ok = true;
-for (const cd of codes) {
-let r, c;
-if (edgeBlack && cd === 'bk') {
-if (rng() < 0.5) { r = rng() < 0.5 ? 0 : 7; c = Math.floor(rng()*8); }
-else { c = rng() < 0.5 ? 0 : 7; r = Math.floor(rng()*8); }
-} else { r = Math.floor(rng()*8); c = Math.floor(rng()*8); }
-if (used.some(u=>u[0]===r&&u[1]===c)) { ok=false; break; }
-used.push([r,c]); bd[r][c]=cd;
+function tSig(bd) { let s=''; for(let r=0;r<8;r++) for(let c=0;c<8;c++) s += bd[r][c] || '..'; return s; }
+function tNear(rng, r, c, rad) {
+const rr = r + Math.floor(rng()*(2*rad+1)) - rad;
+const cc = c + Math.floor(rng()*(2*rad+1)) - rad;
+if (rr<0||rr>7||cc<0||cc>7) return null;
+return [rr, cc];
+}
+function tBuildPosition(rng, level) {
+for (let attempt=0; attempt<400; attempt++) {
+const bd = emptyBoard();
+let br, bc;
+if (rng() < 0.5) { br = rng() < 0.5 ? 0 : 7; bc = Math.floor(rng()*8); }
+else { bc = rng() < 0.5 ? 0 : 7; br = Math.floor(rng()*8); }
+bd[br][bc] = 'bk';
+let wk = null;
+for (let k=0;k<40 && !wk;k++) {
+const p = tNear(rng, br, bc, 3);
+if (!p || bd[p[0]][p[1]]) continue;
+if (Math.max(Math.abs(p[0]-br), Math.abs(p[1]-bc)) < 2) continue;
+wk = p;
+}
+if (!wk) continue;
+bd[wk[0]][wk[1]] = 'wk';
+const heavy = level===1 ? ['wq','wr','wr','wn','wb'] : ['wq','wr','wr','wn'];
+const count = level===1 ? (rng()<0.5?1:2) : 2;
+let placed = 0;
+for (let i=0;i<count;i++) {
+for (let k=0;k<40;k++) {
+const p = tNear(rng, br, bc, level===1?2:3);
+if (!p || bd[p[0]][p[1]]) continue;
+bd[p[0]][p[1]] = heavy[Math.floor(rng()*heavy.length)];
+placed++; break;
+}
+}
+if (placed < count) continue;
+if (level===3) {
+const def = ['br','bn','bb'][Math.floor(rng()*3)];
+let ok = false;
+for (let k=0;k<60 && !ok;k++) {
+const r = Math.floor(rng()*8), c = Math.floor(rng()*8);
+if (bd[r][c]) continue;
+if (Math.max(Math.abs(r-br),Math.abs(c-bc)) < 2) continue;
+bd[r][c] = def; ok = true;
 }
 if (!ok) continue;
+}
 if (tKingsTooClose(bd)) continue;
 if (withBoard(bd,()=>isKingInCheck('white')||isKingInCheck('black'))) continue;
 if (withBoard(bd,()=>generateMoves('black').length===0)) continue;
@@ -3463,20 +3495,7 @@ return null;
 function allMatingMoves(bd) {
 return withBoard(bd,()=>generateMoves('white')).filter(m=>isMateAfter(bd,[m.fr,m.fc,m.tr,m.tc]));
 }
-function genPuzzle(rng, level) {
-const pools = level===1 ? [['wk','bk','wq'],['wk','bk','wr']]
-: level===2 ? [['wk','bk','wr','wr'],['wk','bk','wq','wr'],['wk','bk','wn','wr']]
-: [['wk','bk','wq','wn','br'],['wk','bk','wr','wr','bn']];
-for (let attempt=0; attempt<80; attempt++) {
-const codes = pools[Math.floor(rng()*pools.length)];
-const bd = randomPosition(rng, codes, true);
-if (!bd) continue;
-const m1 = allMatingMoves(bd);
-if (level===1) {
-if (m1.length>=1) return { board: bd, type:'m1', keys: m1.map(m=>[m.fr,m.fc,m.tr,m.tc]), replyPick: Math.floor(rng()*97) };
-continue;
-}
-if (m1.length>0) continue;
+function tForcedMate2Keys(bd, needUnique) {
 const whites = withBoard(bd,()=>generateMoves('white'));
 const keys = [];
 for (const m of whites) {
@@ -3490,43 +3509,80 @@ const nb2 = nb.map(r=>r.slice()); applySimple(nb2,[b.fr,b.fc,b.tr,b.tc]);
 const fin = withBoard(nb2,()=>generateMoves('white')).some(m2=>isMateAfter(nb2,[m2.fr,m2.fc,m2.tr,m2.tc]));
 if (!fin) { allOk=false; break; }
 }
-if (allOk) keys.push(mv);
-if (level===2 && keys.length>=1) break;
-if (level===3 && keys.length>1) break;
+if (allOk) {
+keys.push({ mv, replies: replies.length });
+if (!needUnique) break;
+if (needUnique && keys.length>1) break;
 }
-if (level===2 && keys.length>=1) return { board: bd, type:'m2', keys, replyPick: Math.floor(rng()*97) };
-if (level===3 && keys.length===1) return { board: bd, type:'m2', keys, replyPick: Math.floor(rng()*97) };
 }
-for (let attempt=0; attempt<80; attempt++) {
-const bd = randomPosition(rng, ['wk','bk','wq'], true);
+return keys;
+}
+function genPuzzle(rng, level) {
+for (let attempt=0; attempt<60; attempt++) {
+const bd = tBuildPosition(rng, level);
 if (!bd) continue;
-const m = allMatingMoves(bd);
-if (m.length>=1) return { board: bd, type:'m1', keys: m.map(x=>[x.fr,x.fc,x.tr,x.tc]), replyPick: 0 };
+const m1 = allMatingMoves(bd);
+if (level===1) {
+if (m1.length>=1) return { board: bd, type:'m1', keys: m1.map(m=>[m.fr,m.fc,m.tr,m.tc]), replyPick: Math.floor(rng()*97) };
+continue;
+}
+if (m1.length>0) continue;
+const keys = tForcedMate2Keys(bd, level===3);
+if (level===2 && keys.length>=1) {
+return { board: bd, type:'m2', keys: keys.map(k=>k.mv), replyPick: Math.floor(rng()*97) };
+}
+if (level===3 && keys.length===1 && keys[0].replies>=2) {
+return { board: bd, type:'m2', keys: keys.map(k=>k.mv), replyPick: Math.floor(rng()*97) };
+}
+}
+return null;
+}
+function tSetPuzLevel(lv) {
+if (tPuzLevel === lv) return;
+tPuzLevel = lv;
+tPuzIdx = 1;
+trainMode('puzzles');
+}
+function tPuzzleFor(level, idx) {
+const cacheKey = level + ':' + idx;
+if (tPuzCache[cacheKey]) return tPuzCache[cacheKey];
+for (let salt=0; salt<40; salt++) {
+const seed = (level*1000003 + idx*7919 + salt*104729 + 13) >>> 0;
+const p = genPuzzle(mulberry32(seed), level);
+if (!p) continue;
+if (tKingsTooClose(p.board)) continue;
+if (withBoard(p.board, () => isKingInCheck('black') || isKingInCheck('white'))) continue;
+const sig = level + '|' + tSig(p.board);
+if (tPuzSeen.has(sig) && salt < 39) continue;
+tPuzSeen.add(sig);
+tPuzCache[cacheKey] = p;
+return p;
 }
 return null;
 }
 function trainLoadPuzzle(idx) {
 tPuzIdx = idx;
-const level = idx<=40?1:(idx<=70?2:3);
-tPuz = genPuzzle(mulberry32(idx*7919+13), level);
-if (tPuz && (tKingsTooClose(tPuz.board) || withBoard(tPuz.board, () => isKingInCheck('black') || isKingInCheck('white')))) {
-let fixed = null;
-for (let k = 1; k <= 100 && !fixed; k++) {
-const alt = genPuzzle(mulberry32((idx + k) * 7919 + 13), level);
-if (alt && !tKingsTooClose(alt.board) && !withBoard(alt.board, () => isKingInCheck('black') || isKingInCheck('white'))) fixed = alt;
-}
-tPuz = fixed;
-}
-if (!tPuz) { document.getElementById('trainInfo').innerHTML = 'Задача не прошла проверку, откройте соседнюю.'; return; }
-tPuz.level = level;
-tBoard = tPuz.board.map(r=>r.slice());
+const info = document.getElementById('trainInfo');
+const cached = tPuzCache[tPuzLevel + ':' + idx];
+if (!cached && info) info.innerHTML = 'Составляю задачу…';
+setTimeout(() => {
+const p = cached || tPuzzleFor(tPuzLevel, idx);
+if (!p) { if (info) info.innerHTML = 'Не удалось составить задачу этого уровня. Нажмите «Следующая».'; return; }
+tPuz = p;
+tPuz.level = tPuzLevel;
+tBoard = p.board.map(r=>r.slice());
 tPuzStage = 0; tPuzDone = false; tSel = null; tValid = []; tLast = null;
 document.getElementById('trainControls').innerHTML =
 '<button class="action-btn" onclick="trainLoadPuzzle(Math.max(1,tPuzIdx-1))">← Предыдущая</button>' +
 '<button class="action-btn" onclick="trainLoadPuzzle(Math.min(100,tPuzIdx+1))">Следующая →</button>' +
 '<button class="action-btn" onclick="trainLoadPuzzle(tPuzIdx)">⟲ Заново</button>';
-document.getElementById('trainInfo').innerHTML = '<b>Задача ' + idx + '/100 · ' + ['','Лёгкая','Средняя','Сложная'][level] + '.</b> Белые начинают и ставят мат в ' + (tPuz.type==='m1'?1:2) + ' хода.';
+const names = ['','Лёгкая','Средняя','Сложная'];
+const goal = p.type==='m1' ? 'мат в 1 ход' : 'мат в 2 хода';
+const extra = (p.type==='m2' && tPuzLevel===3) ? ' Решающий ход только один.' : '';
+document.getElementById('trainInfo').innerHTML =
+'<b>Задача ' + idx + '/100 · ' + names[tPuzLevel] + '.</b> Белые начинают и ставят ' + goal + '.' + extra;
 tRender();
+}, cached ? 0 : 30);
 }
 function tTryPuzzle(mv) {
 const needMate = (tPuz.type==='m1') || (tPuzStage===1);
