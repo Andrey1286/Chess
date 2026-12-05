@@ -803,6 +803,7 @@ let displayedPositionIndex = 0;
         }
 
 const SOUND_FILES = {
+start: 'sounds/public_sound_standard_GenericNotify.mp3',
 move: 'sounds/public_sound_standard_Move.mp3',
 capture: 'sounds/public_sound_standard_Capture.mp3',
 check: 'sounds/Check.mp3',
@@ -833,7 +834,43 @@ if (s) {
 try { s.currentTime = 0; s.play().catch(()=>{}); } catch(e) {}
 }
 }
-
+function playGameStartSound() {
+if (!soundEnabled) return;
+initAudio();
+const s = sounds.start;
+const fallback = () => {
+if (!soundEnabled || !audioCtx) return;
+try {
+const now = audioCtx.currentTime + 0.01;
+const master = audioCtx.createGain();
+master.gain.setValueAtTime(0.0001, now);
+master.gain.exponentialRampToValueAtTime(0.22, now + 0.015);
+master.gain.exponentialRampToValueAtTime(0.0001, now + 0.45);
+master.connect(audioCtx.destination);
+[[660, 0, 0.16], [880, 0.12, 0.25]].forEach(([freq, offset, dur]) => {
+const osc = audioCtx.createOscillator();
+const gain = audioCtx.createGain();
+osc.type = 'sine';
+osc.frequency.setValueAtTime(freq, now + offset);
+gain.gain.setValueAtTime(0.0001, now + offset);
+gain.gain.exponentialRampToValueAtTime(0.9, now + offset + 0.01);
+gain.gain.exponentialRampToValueAtTime(0.0001, now + offset + dur);
+osc.connect(gain);
+gain.connect(master);
+osc.start(now + offset);
+osc.stop(now + offset + dur + 0.03);
+});
+} catch(e) {}
+};
+if (!s) { fallback(); return; }
+try {
+s.currentTime = 0;
+const p = s.play();
+if (p && typeof p.catch === 'function') p.catch(fallback);
+} catch(e) {
+fallback();
+}
+}
         function toggleSound() {
             soundEnabled = !soundEnabled;
             document.getElementById('soundBtn').textContent = soundEnabled ? '🔊 Звук' : '🔇 Тишина';
@@ -998,10 +1035,10 @@ displayedPositionIndex = 0;
             updateCoordinates();
             savePosition();
             
-            gameActive = true;
-            startTimer();
-            
-            if (playerColor === 'black') {
+           gameActive = true;
+startTimer();
+playGameStartSound();
+if (playerColor === 'black') {
                 thinkingTimeout = setTimeout(makeAIMove, 500);
             }
         }
