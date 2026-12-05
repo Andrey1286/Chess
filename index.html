@@ -601,6 +601,17 @@ background: var(--accent); background-clip: padding-box;
 .ap-nav { flex-wrap: wrap; }
 .ap-nav button.exit { margin-left: 0; }
 }
+    .timer { transition: color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease; }
+.timer.critical-time {
+color: #ff4d4d !important;
+font-weight: 700;
+background: rgba(255,60,60,0.14);
+animation: criticalTimePulse 1s ease-in-out infinite;
+}
+@keyframes criticalTimePulse {
+0%, 100% { transform: scale(1); box-shadow: 0 0 0 1px rgba(255,77,77,0.55), 0 0 12px rgba(255,60,60,0.25); }
+50% { transform: scale(1.06); box-shadow: 0 0 0 2px rgba(255,77,77,0.9), 0 0 26px rgba(255,60,60,0.55); }
+}
 </style>
 </head>
 <body class="theme-night">
@@ -804,6 +815,7 @@ let displayedPositionIndex = 0;
 
 const SOUND_FILES = {
 start: 'sounds/public_sound_standard_GenericNotify.mp3',
+end: 'sounds/End.mp3',
 move: 'sounds/public_sound_standard_Move.mp3',
 capture: 'sounds/public_sound_standard_Capture.mp3',
 check: 'sounds/Check.mp3',
@@ -871,11 +883,197 @@ if (p && typeof p.catch === 'function') p.catch(fallback);
 fallback();
 }
 }
-        function toggleSound() {
-            soundEnabled = !soundEnabled;
-            document.getElementById('soundBtn').textContent = soundEnabled ? '🔊 Звук' : '🔇 Тишина';
-            if (soundEnabled) initAudio();
-        }
+        let timeSound = null;
+let timeSoundLoading = false;
+let timeSoundLong = false;
+let timeSoundSecond = null;
+
+function ensureTimeSound() {
+if (timeSound || timeSoundLoading) return;
+timeSoundLoading = true;
+const paths = ['sounds/Time.mp3', 'Time.mp3'];
+let idx = 0;
+const tryNext = () => {
+if (idx >= paths.length) { timeSoundLoading = false; return; }
+const a = new Audio();
+a.preload = 'auto';
+a.volume = 0.75;
+a.addEventListener('loadedmetadata', () => {
+timeSoundLong = isFinite(a.duration) && a.duration > 1.3;
+a.loop = timeSoundLong;
+timeSound = a;
+timeSoundLoading = false;
+}, { once: true });
+a.addEventListener('error', () => { idx++; tryNext(); }, { once: true });
+a.src = paths[idx];
+a.load();
+};
+tryNext();
+}
+
+function playClockTickSynth(urgent) {
+if (!soundEnabled) return;
+initAudio();
+if (!audioCtx) return;
+try {
+const now = audioCtx.currentTime + 0.005;
+const osc = audioCtx.createOscillator();
+const g = audioCtx.createGain();
+osc.type = 'triangle';
+osc.frequency.setValueAtTime(urgent ? 1500 : 1150, now);
+osc.frequency.exponentialRampToValueAtTime(urgent ? 700 : 620, now + 0.05);
+g.gain.setValueAtTime(0.0001, now);
+g.gain.exponentialRampToValueAtTime(urgent ? 0.3 : 0.18, now + 0.006);
+g.gain.exponentialRampToValueAtTime(0.0001, now + 0.09);
+osc.connect(g);
+g.connect(audioCtx.destination);
+osc.start(now);
+osc.stop(now + 0.13);
+} catch(e) {}
+}
+
+function stopTimeSound() {
+timeSoundSecond = null;
+if (timeSound) {
+try { timeSound.pause(); timeSound.currentTime = 0; } catch(e) {}
+}
+const pt = document.getElementById('playerTimer');
+if (pt) pt.classList.remove('critical-time');
+}
+
+function updateTimeWarning() {
+const pt = document.getElementById('playerTimer');
+const danger = gameActive && !reviewMode && !analysisMode &&
+currentTurn === playerColor && playerTime > 0 && playerTime <= 30;
+if (!danger || !soundEnabled) stopTimeSound();
+if (pt) pt.classList.toggle('critical-time', danger);
+if (!danger || !soundEnabled) return;
+ensureTimeSound();
+const sec = Math.ceil(playerTime);
+const urgent = playerTime <= 10;
+if (!timeSound) {
+if (sec === timeSoundSecond) return;
+timeSoundSecond = sec;
+playClockTickSynth(urgent);
+return;
+}
+timeSound.volume = urgent ? 0.95 : 0.75;
+if (timeSoundLong) {
+timeSoundSecond = sec;
+if (timeSound.paused) {
+const p = timeSound.play();
+if (p && typeof p.catch === 'function') p.catch(() => {});
+}
+return;
+}
+if (sec === timeSoundSecond) return;
+timeSoundSecond = sec;
+try {
+timeSound.currentTime = 0;
+const p = timeSound.play();
+if (p && typeof p.catch === 'function') p.catch(() => playClockTickSynth(urgent));
+} catch(e) { playClockTickSynth(urgent); }
+}
+
+function playEndChimeSynth() {
+if (!soundEnabled) return;
+initAudio();
+if (!audioCtx) return;
+try {
+const now = audioCtx.currentTime + 0.01;
+const master = audioCtx.createGain();
+master.gain.setValueAtTime(0.0001, now);
+master.gain.exponentialRampToValueAtTime(0.2, now + 0.02);
+master.gain.exponentialRampToValueAtTime(0.0001, now + 0.36);
+master.connect(audioCtx.destination);
+[[523.25, 0], [783.99, 0.09]].forEach(([f, o]) => {
+const osc = audioCtx.createOscillator();
+const g = audioCtx.createGain();
+osc.type = 'sine';
+osc.frequency.setValueAtTime(f, now + o);
+g.gain.setValueAtTime(0.0001, now + o);
+g.gain.exponentialRampToValueAtTime(0.9, now + o + 0.012);
+g.gain.exponentialRampToValueAtTime(0.0001, now + o + 0.22);
+osc.connect(g);
+g.connect(master);
+osc.start(now + o);
+osc.stop(now + o + 0.27);
+});
+} catch(e) {}
+}
+
+function playEndCadenceSynth(kind) {
+if (!soundEnabled) return;
+initAudio();
+if (!audioCtx) return;
+const seq = kind === 'win' ? [[523.25,0],[659.25,0.13],[783.99,0.26],[1046.5,0.39]]
+: kind === 'loss' ? [[440,0],[349.23,0.15],[293.66,0.3],[220,0.45]]
+: [[493.88,0],[440,0.16],[493.88,0.32]];
+try {
+const now = audioCtx.currentTime + 0.01;
+const master = audioCtx.createGain();
+master.gain.setValueAtTime(0.0001, now);
+master.gain.exponentialRampToValueAtTime(0.22, now + 0.02);
+master.gain.setValueAtTime(0.22, now + 0.72);
+master.gain.exponentialRampToValueAtTime(0.0001, now + 0.98);
+master.connect(audioCtx.destination);
+seq.forEach(([f, o]) => {
+const osc = audioCtx.createOscillator();
+const g = audioCtx.createGain();
+osc.type = kind === 'loss' ? 'triangle' : 'sine';
+osc.frequency.setValueAtTime(f, now + o);
+g.gain.setValueAtTime(0.0001, now + o);
+g.gain.exponentialRampToValueAtTime(0.85, now + o + 0.015);
+g.gain.exponentialRampToValueAtTime(0.0001, now + o + 0.3);
+osc.connect(g);
+g.connect(master);
+osc.start(now + o);
+osc.stop(now + o + 0.35);
+});
+} catch(e) {}
+}
+
+function playGameEndSound(kind) {
+if (!soundEnabled) return;
+initAudio();
+const stamp = gameStartTime;
+const resultKey = kind === 'win' ? 'victory' : (kind === 'loss' ? 'defeat' : 'draw');
+const playResult = () => {
+if (!soundEnabled || gameActive || gameStartTime !== stamp) return;
+const r = sounds[resultKey];
+const fallback = () => playEndCadenceSynth(kind);
+if (!r) { fallback(); return; }
+try {
+r.currentTime = 0;
+const p = r.play();
+if (p && typeof p.catch === 'function') p.catch(fallback);
+} catch(e) { fallback(); }
+};
+const s = sounds.end;
+if (!s) {
+playEndChimeSynth();
+setTimeout(playResult, 430);
+return;
+}
+try {
+s.currentTime = 0;
+const p = s.play();
+if (p && typeof p.catch === 'function') p.catch(() => playEndChimeSynth());
+} catch(e) { playEndChimeSynth(); }
+setTimeout(playResult, 430);
+}
+
+function toggleSound() {
+soundEnabled = !soundEnabled;
+document.getElementById('soundBtn').textContent = soundEnabled ? '🔊 Звук' : '🔇 Тишина';
+if (soundEnabled) {
+initAudio();
+ensureTimeSound();
+updateTimeWarning();
+} else {
+stopTimeSound();
+}
+}
 
         const PST_P = [[0,0,0,0,0,0,0,0],[50,50,50,50,50,50,50,50],[10,10,20,30,30,20,10,10],[5,5,10,25,25,10,5,5],[0,0,0,20,20,0,0,0],[5,-5,-10,0,0,-10,-5,5],[5,10,10,-20,-20,10,10,5],[0,0,0,0,0,0,0,0]];
         const PST_N = [[-50,-40,-30,-30,-30,-30,-40,-50],[-40,-20,0,0,0,0,-20,-40],[-30,0,10,15,15,10,0,-30],[-30,5,15,20,20,15,5,-30],[-30,0,15,20,20,15,0,-30],[-30,5,10,15,15,10,5,-30],[-40,-20,0,5,5,0,-20,-40],[-50,-40,-30,-30,-30,-30,-40,-50]];
@@ -957,7 +1155,8 @@ if (endGameMenuTimeout) { clearTimeout(endGameMenuTimeout); endGameMenuTimeout =
 startGame();
 }
 function startGame() {
-            gameActive = false;
+gameActive = false;
+stopTimeSound();
             if (thinkingTimeout) { clearTimeout(thinkingTimeout); thinkingTimeout = null; }
             if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
             isDragging = false;
@@ -967,9 +1166,10 @@ function startGame() {
             if (dragClone) { dragClone.remove(); dragClone = null; }
             selectedSquare = null;
             
-            initAudio();
+           initAudio();
 preloadSounds();
-            initStockfish();
+ensureTimeSound();
+initStockfish();
             if (stockfishAvailable && stockfishWorker) stockfishWorker.postMessage('ucinewgame');
             document.getElementById('menuSection').style.display = 'none';
 document.getElementById('trainSection').classList.remove('active');
@@ -1046,6 +1246,7 @@ if (playerColor === 'black') {
         function backToMenu() {
 if(thinkingTimeout) { clearTimeout(thinkingTimeout); thinkingTimeout = null; }
 stopTimer(); gameActive = false;
+stopTimeSound();
 analysisMode = false;
 analysisMistakes = [];
 analysisCurrentIndex = -1;
@@ -1957,14 +2158,15 @@ chargeClock();
         function stopTimer() { if(timerInterval) clearInterval(timerInterval); }
 
         function updateTimers() {
-            const fmt = s => `${String(Math.floor(s/60)).padStart(2,'0')}:${String(Math.floor(s%60)).padStart(2,'0')}`;
-            const pt = document.getElementById('playerTimer');
-            const at = document.getElementById('aiTimer');
-            pt.textContent = fmt(playerTime);
-            at.textContent = fmt(aiTime);
-            pt.classList.toggle('low-time', playerTime<=30);
-            at.classList.toggle('low-time', aiTime<=30);
-        }
+const fmt = s => `${String(Math.floor(s/60)).padStart(2,'0')}:${String(Math.floor(s%60)).padStart(2,'0')}`;
+const pt = document.getElementById('playerTimer');
+const at = document.getElementById('aiTimer');
+pt.textContent = fmt(playerTime);
+at.textContent = fmt(aiTime);
+pt.classList.toggle('low-time', playerTime<=30);
+at.classList.toggle('low-time', aiTime<=30);
+updateTimeWarning();
+}
         // === СТОКФИШ: подключение внешнего движка ===
 let stockfishWorker = null;
 let stockfishCallback = null;
@@ -2685,12 +2887,12 @@ const wm = generateMoves('white').length;
             stopTimer();
             if(thinkingTimeout) { clearTimeout(thinkingTimeout); thinkingTimeout = null; }
             
-            if (reason === 'checkmate' || reason === 'time' || reason === 'resign') {
-                if (winner === playerColor) playSound('victory');
-                else playSound('defeat');
-            } else {
-                playSound('draw');
-            }
+            stopTimeSound();
+if (reason === 'checkmate' || reason === 'time' || reason === 'resign') {
+playGameEndSound(winner === playerColor ? 'win' : 'loss');
+} else {
+playGameEndSound('draw');
+}
             
             let msg = '';
             if (reason==='checkmate') msg = winner===playerColor?'ПОБЕДА!':'МАТ. ВЫ ПРОИГРАЛИ.';
