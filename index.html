@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Шахматы Pro</title>
+    <title>Умные шахматы</title>
     <link rel="icon" type="image/x-icon" href="favicon.ico">
 <style>
 :root {
@@ -606,7 +606,7 @@ background: var(--accent); background-clip: padding-box;
 <body class="theme-night">
     <div class="container">
         <div class="menu-section" id="menuSection">
-            <h1>♔ Шахматы Pro ♚</h1>
+            <h1>♔ Умные шахматы ♚</h1>
             
             <div class="section-label">⏱ Время</div>
 <div class="cards-container" id="timeCards">
@@ -2785,7 +2785,7 @@ if (c) c.getContext('2d').clearRect(0, 0, c.width, c.height);
                     result = gameResult.winner === 'white' ? '1-0' : '0-1';
                 }
             }
-            let pgn = `[Event "Шахматы Pro"]\n[Site "localhost"]\n[Date "${dateStr}"]\n[Round "1"]\n[White "${playerColor==='white'?'Игрок':'Компьютер'}"]\n[Black "${playerColor==='black'?'Игрок':'Компьютер'}"]\n[TimeControl "${selectedTime * 60}"]\n[Difficulty "${selectedDifficulty}"]\n[Result "${result}"]\n\n`;
+            let pgn = `[Event "Умные шахматы"]\n[Site "localhost"]\n[Date "${dateStr}"]\n[Round "1"]\n[White "${playerColor==='white'?'Игрок':'Компьютер'}"]\n[Black "${playerColor==='black'?'Игрок':'Компьютер'}"]\n[TimeControl "${selectedTime * 60}"]\n[Difficulty "${selectedDifficulty}"]\n[Result "${result}"]\n\n`;
             let moveText = '';
             for (let i = 0; i < moveHistory.length; i += 2) {
                 const moveNum = Math.floor(i/2) + 1;
