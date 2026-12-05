@@ -556,6 +556,51 @@ animation: tSolvedPop 1.6s ease-out forwards;
 72%  { opacity: 1; transform: translate(-50%,-50%) scale(1); }
 100% { opacity: 0; transform: translate(-50%,-50%) scale(0.92); }
 }
+.analysis-progress-track {
+width: min(320px, 82%);
+height: 6px;
+margin: 14px auto 4px;
+background: rgba(0,0,0,0.18);
+border: 1px solid var(--border);
+border-radius: 999px;
+overflow: hidden;
+}
+.analysis-progress-fill {
+height: 100%;
+width: 0%;
+border-radius: 999px;
+background: linear-gradient(90deg, #8b6240, #b58863 55%, #f0d9b5);
+transition: width 0.25s ease;
+}
+.modal-content, .moves-list, .analysis-panel {
+scrollbar-width: thin;
+scrollbar-color: var(--accent) rgba(0,0,0,0.18);
+}
+.modal-content::-webkit-scrollbar, .moves-list::-webkit-scrollbar, .analysis-panel::-webkit-scrollbar { width: 10px; }
+.modal-content::-webkit-scrollbar-track, .moves-list::-webkit-scrollbar-track, .analysis-panel::-webkit-scrollbar-track {
+background: rgba(0,0,0,0.18); border-radius: 999px;
+}
+.modal-content::-webkit-scrollbar-thumb, .moves-list::-webkit-scrollbar-thumb, .analysis-panel::-webkit-scrollbar-thumb {
+background: linear-gradient(180deg, #b58863, #8b6240);
+border-radius: 999px; border: 2px solid transparent; background-clip: padding-box;
+}
+.modal-content::-webkit-scrollbar-thumb:hover, .moves-list::-webkit-scrollbar-thumb:hover {
+background: var(--accent); background-clip: padding-box;
+}
+@media (max-width: 640px) {
+.modal-content { width: 95%; padding: 16px 12px; max-height: 88vh; }
+.accuracy-stats { grid-template-columns: repeat(2, 1fr); }
+.accuracy-item.blunder { grid-column: span 2 !important; }
+.mistake-item { flex-wrap: wrap; row-gap: 3px; padding: 8px; }
+.mistake-item .mi-num { min-width: 28px; }
+.mistake-item .mi-move { min-width: 50px; }
+.mistake-item .mi-best { flex: 1 1 100%; }
+.mistake-item .mi-badge { margin-left: 0; }
+.material-side { min-width: 118px; }
+.analysis-panel .ap-move-row { flex-wrap: wrap; }
+.ap-nav { flex-wrap: wrap; }
+.ap-nav button.exit { margin-left: 0; }
+}
 </style>
 </head>
 <body class="theme-night">
@@ -1942,6 +1987,9 @@ if (cb) cb(uci, lastEval);
 stockfishWorker.onerror = () => {
 console.warn('Stockfish не загрузился, используем встроенный движок');
 stockfishAvailable = false;
+const cb = stockfishCallback;
+stockfishCallback = null;
+if (cb) cb('(none)', 0);
 };
 stockfishWorker.postMessage('uci');
 stockfishWorker.postMessage('isready');
@@ -4194,6 +4242,7 @@ exitReviewMode();
 });
 document.addEventListener('click', (e) => {
 if (e.target.classList.contains('modal')) {
+if (e.target.id === 'analysisModal') { closeAnalysis(); return; }
 e.target.classList.remove('active');
 if (e.target.id === 'promotionModal' && tPromoSquare) {
 tBoard[tPromoSquare.r][tPromoSquare.c] = 'wq';
