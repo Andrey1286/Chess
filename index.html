@@ -2827,71 +2827,127 @@ if (moveHistory[i+1]) moveText += ` ${enNotation(moveHistory[i+1].notation)} `;
             halfMoveClock = savedHalf;
         }
 
-        function showAnalysis() {
+       let analysisRunId = 0;
+let analysisCancelled = false;
+
+function showAnalysis() {
 if (positionHistory.length === 0) return;
 const modal = document.getElementById('analysisModal');
 const content = document.getElementById('analysisContent');
-content.innerHTML = `<h3>📊 Анализ партии</h3><div class="analysis-loading"><div class="spinner"></div><div id="analysisProgressText">Подготовка к анализу...</div></div>`;
+analysisCancelled = false;
+const runId = ++analysisRunId;
+content.innerHTML = '<h3>📊 Анализ партии</h3>' +
+'<div class="analysis-loading">' +
+'<div class="spinner"></div>' +
+'<div id="analysisProgressText">Подготовка к анализу…</div>' +
+'<div class="analysis-progress-track"><div class="analysis-progress-fill" id="analysisProgressFill"></div></div>' +
+'<button class="close-modal" onclick="closeAnalysis()">Отменить</button>' +
+'</div>';
 modal.classList.add('active');
 initStockfish();
-if (!stockfishAvailable || !stockfishWorker) {
-content.innerHTML = `<h3>📊 Анализ партии</h3><p style="padding:20px;text-align:center;">Движок Stockfish недоступен. Убедитесь, что файл <b>stockfish.js</b> лежит рядом с HTML-файлом.</p><button class="close-modal" onclick="closeAnalysis()">Закрыть</button>`;
-return;
+runStockfishAnalysis(runId);
 }
-runStockfishAnalysis();
+
+function internalAnalyzePosition() {
+const color = currentTurn;
+const moves = generateMoves(color);
+if (moves.length === 0) return { eval: isKingInCheck(color) ? -99999 : 0, move: null, ok: true };
+orderMoves(moves);
+const savedMax = MAX_NODES;
+MAX_NODES = 120000;
+nodesSearched = 0;
+let best = null, bestVal = -Infinity, alpha = -Infinity;
+for (const m of moves) {
+const sb = board.map(r => [...r]);
+const se = enPassantTarget ? {...enPassantTarget} : null;
+const scr = JSON.parse(JSON.stringify(castlingRights));
+performInternalMove(m.fr, m.fc, m.tr, m.tc);
+const val = -negamax(1, -Infinity, -alpha, color === 'white' ? 'black' : 'white', 1);
+board = sb; enPassantTarget = se; castlingRights = scr;
+if (val > bestVal) { bestVal = val; best = m; }
+if (val > alpha) alpha = val;
 }
-async function runStockfishAnalysis() {
-const progressEl = document.getElementById('analysisProgressText');
-const playerMovePositions = [];
-for (let j = 1; j < positionHistory.length; j++) {
-if (moveHistory[j - 1] && moveHistory[j - 1].color === playerColor) {
-playerMovePositions.push(j);
+MAX_NODES = savedMax;
+return { eval: bestVal, move: best, ok: true };
 }
-}
-if (playerMovePositions.length === 0) {
-progressEl.textContent = 'Нет ходов для анализа.';
-setTimeout(renderAnalysisModal, 500);
-return;
-}
+
+async function runStockfishAnalysis(runId) {
+const alive = () => !analysisCancelled && runId === analysisRunId;
+const setProgress = (text, pct) => {
+const p = document.getElementById('analysisProgressText');
+const f = document.getElementById('analysisProgressFill');
+if (p) p.textContent = text;
+if (f) f.style.width = Math.max(0, Math.min(100, pct)).toFixed(1) + '%';
+};
 const savedBoard = board.map(r => [...r]);
 const savedEP = enPassantTarget ? {...enPassantTarget} : null;
 const savedCR = JSON.parse(JSON.stringify(castlingRights));
 const savedTurn = currentTurn;
 const savedHalf = halfMoveClock;
-for (let i = 0; i < moveEvaluations.length; i++) {
+const restore = () => {
+board = savedBoard.map(r => [...r]);
+enPassantTarget = savedEP ? {...savedEP} : null;
+castlingRights = JSON.parse(JSON.stringify(savedCR));
+currentTurn = savedTurn;
+halfMoveClock = savedHalf;
+};
+const loadPos = (pos) => {
+board = pos.board.map(r => [...r]);
+enPassantTarget = pos.enPassantTarget ? {...pos.enPassantTarget} : null;
+castlingRights = JSON.parse(JSON.stringify(pos.castlingRights));
+currentTurn = pos.currentTurn;
+halfMoveClock = pos.halfMoveClock;
+};
+try {
+const playerMovePositions = [];
+for (let j = 1; j < positionHistory.length; j++) {
+if (moveHistory[j-1] && moveHistory[j-1].color === playerColor) playerMovePositions.push(j);
+}
+const total = moveEvaluations.length;
+if (total === 0 || playerMovePositions.length === 0) {
+restore();
+setProgress('Нет ходов для анализа.', 100);
+if (alive()) renderAnalysisModal();
+return;
+}
+for (let i = 0; i < total; i++) {
+if (!alive()) { restore(); return; }
+setProgress('Анализ хода ' + (i + 1) + ' из ' + total + '…', (i / total) * 100);
 const ev = moveEvaluations[i];
-if (ev.swing !== null) continue;
 const posAfterIdx = playerMovePositions[i];
 if (posAfterIdx === undefined) continue;
-const posBeforeIdx = posAfterIdx - 1;
-const beforePos = positionHistory[posBeforeIdx];
-board = beforePos.board.map(r => [...r]);
-enPassantTarget = beforePos.enPassantTarget ? {...beforePos.enPassantTarget} : null;
-castlingRights = JSON.parse(JSON.stringify(beforePos.castlingRights));
-currentTurn = beforePos.currentTurn;
-halfMoveClock = beforePos.halfMoveClock;
-const fenBefore = generateFEN();
-const bestBefore = await stockfishAnalyzePosition(fenBefore, i, playerMovePositions.length, progressEl);
-const bestMoveNotation = bestBefore.move ? getMoveNotation(bestBefore.move) : null;
+const beforePos = positionHistory[posAfterIdx - 1];
 const afterPos = positionHistory[posAfterIdx];
-board = afterPos.board.map(r => [...r]);
-enPassantTarget = afterPos.enPassantTarget ? {...afterPos.enPassantTarget} : null;
-castlingRights = JSON.parse(JSON.stringify(afterPos.castlingRights));
-currentTurn = afterPos.currentTurn;
-halfMoveClock = afterPos.halfMoveClock;
-const fenAfter = generateFEN();
-const afterRes = await stockfishAnalyzePosition(fenAfter, i, playerMovePositions.length, progressEl);
-const evalBeforeFromPlayer = beforePos.currentTurn === playerColor ? bestBefore.eval : -bestBefore.eval;
+if (!beforePos || !afterPos) continue;
+if (ev.swing !== null) continue;
+loadPos(beforePos);
+let beforeRes = { eval: 0, move: null, ok: false };
+if (stockfishAvailable && stockfishWorker) {
+beforeRes = await stockfishAnalyzePosition(generateFEN(), i, total);
+}
+if (!alive()) { restore(); return; }
+if (!beforeRes.ok) beforeRes = internalAnalyzePosition();
+const bestMoveNotation = beforeRes.move ? getMoveNotation(beforeRes.move) : null;
+loadPos(afterPos);
+let afterRes = { eval: 0, move: null, ok: false };
+if (stockfishAvailable && stockfishWorker) {
+afterRes = await stockfishAnalyzePosition(generateFEN(), i, total);
+}
+if (!alive()) { restore(); return; }
+if (!afterRes.ok) afterRes = internalAnalyzePosition();
+const evalBeforeFromPlayer = beforePos.currentTurn === playerColor ? beforeRes.eval : -beforeRes.eval;
 const evalAfterFromPlayer = afterPos.currentTurn === playerColor ? afterRes.eval : -afterRes.eval;
 ev.evalBefore = evalBeforeFromPlayer;
 ev.evalAfter = evalAfterFromPlayer;
 ev.swing = evalAfterFromPlayer - evalBeforeFromPlayer;
-ev.bestMove = bestBefore.move ? { fr: bestBefore.move.fr, fc: bestBefore.move.fc, tr: bestBefore.move.tr, tc: bestBefore.move.tc } : null;
+ev.bestMove = beforeRes.move ? { fr: beforeRes.move.fr, fc: beforeRes.move.fc, tr: beforeRes.move.tr, tc: beforeRes.move.tc } : null;
 ev.bestMoveNotation = bestMoveNotation;
 }
+if (!alive()) { restore(); return; }
+setProgress('Строю отчёт…', 100);
 const sign = playerColor === 'white' ? 1 : -1;
 positionEvals = new Array(positionHistory.length).fill(null);
-for (let i = 0; i < moveEvaluations.length; i++) {
+for (let i = 0; i < total; i++) {
 const ev = moveEvaluations[i];
 if (ev.evalBefore === null || ev.evalAfter === null) continue;
 const posAfterIdx = playerMovePositions[i];
@@ -2904,36 +2960,54 @@ for (let j = 0; j < positionEvals.length; j++) {
 if (positionEvals[j] === null) positionEvals[j] = lastEvalValue;
 else lastEvalValue = positionEvals[j];
 }
-board = savedBoard;
-enPassantTarget = savedEP;
-castlingRights = savedCR;
-currentTurn = savedTurn;
-halfMoveClock = savedHalf;
+restore();
 updateEvalBar();
+if (alive()) renderAnalysisModal();
+} catch (err) {
+console.error('Ошибка анализа:', err);
+restore();
+if (alive()) {
+try {
 renderAnalysisModal();
+} catch (e2) {
+const content = document.getElementById('analysisContent');
+if (content) content.innerHTML = '<h3>📊 Анализ партии</h3><p style="padding:20px;text-align:center;">Не удалось построить отчёт по этой партии.</p><button class="close-modal" onclick="closeAnalysis()">Закрыть</button>';
 }
-function stockfishAnalyzePosition(fen, currentIdx, total, progressEl) {
+}
+}
+}
+
+function stockfishAnalyzePosition(fen, currentIdx, total) {
 return new Promise((resolve) => {
-if (progressEl) progressEl.textContent = `Анализ хода ${currentIdx + 1} из ${total}...`;
+if (!stockfishAvailable || !stockfishWorker) { resolve({ eval: 0, move: null, ok: false }); return; }
 let resolved = false;
+let timer = null;
 const finish = (val) => {
 if (resolved) return;
 resolved = true;
+if (timer) { clearTimeout(timer); timer = null; }
+if (stockfishCallback === cb) stockfishCallback = null;
 resolve(val);
 };
-const timeout = setTimeout(() => {
-stockfishCallback = null;
-if (stockfishWorker) stockfishWorker.postMessage('stop');
-finish({ eval: 0, move: null });
-}, 8000);
-stockfishCallback = (uci, evalCp) => {
-clearTimeout(timeout);
-finish({ eval: evalCp || 0, move: uciToMove(uci) });
+const cb = (uci, evalCp) => {
+const mv = uciToMove(uci);
+finish({ eval: evalCp || 0, move: mv, ok: !!mv });
 };
+timer = setTimeout(() => {
+stockfishAvailable = false;
+try { stockfishWorker.postMessage('stop'); } catch (e) {}
+finish({ eval: 0, move: null, ok: false });
+}, 6000);
+stockfishCallback = cb;
+try {
 stockfishWorker.postMessage('stop');
 stockfishWorker.postMessage('setoption name Skill Level value 20');
 stockfishWorker.postMessage('position fen ' + fen);
-stockfishWorker.postMessage('go movetime 1200');
+stockfishWorker.postMessage('go movetime 900');
+} catch (e) {
+stockfishAvailable = false;
+finish({ eval: 0, move: null, ok: false });
+}
 });
 }
 function renderAnalysisModal() {
@@ -3258,12 +3332,15 @@ fill.style.height = pct.toFixed(1) + '%';
         }
 
         function closeAnalysis() {
+analysisCancelled = true;
+analysisRunId++;
+if (stockfishCallback) {
+stockfishCallback = null;
+if (stockfishWorker) { try { stockfishWorker.postMessage('stop'); } catch (e) {} }
+}
 document.getElementById('analysisModal').classList.remove('active');
 }
-function renderAnalysisModal() {
-const modal = document.getElementById('analysisModal');
-const content = document.getElementById('analysisContent');
-        }// === ОБУЧЕНИЕ ===
+// === ОБУЧЕНИЕ ===
 let tBoard = [], tFlipped = false, tMode = 'pieces';
 let tSel = null, tValid = [], tLast = null;
 let tOpenIdx = 0, tOpenPly = 0, tOpenNotes = [], tAutoTimer = null;
